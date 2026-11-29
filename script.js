@@ -1121,7 +1121,7 @@ function paintGameBg(song, showV) {
 }
 function applyBgLive() {
   if (!G) return; const song = G.song, showV = !!(S.video && song.video && !lite2() && !G.off);
-  vid.style.opacity = Math.max(0, 1 - S.dim); bb.style.opacity = Math.max(0, 1 - S.dim) * .8; vid.style.display = showV ? 'block' : 'none';
+  vid.style.opacity = 1; G.vdim = showV ? S.dim : 0; bb.style.opacity = Math.max(0, 1 - S.dim) * .8; vid.style.display = showV ? 'block' : 'none';
   if (showV && !vid.getAttribute('src')) { vid.src = song.video; vid.currentTime = Math.max(0, G.fz || 0); }
   if (!showV) bb.style.display = 'none'; paintGameBg(song, showV);
 }
@@ -1146,7 +1146,7 @@ function begin(song) {
     st: 0, stg: null, hp: 1, failed: false, od: 0, odOn: false, fx: [], flash: [0, 0, 0], held: [0, 0, 0], pt: new Map(), last: -2, lat: ctx.outputLatency || ctx.baseLatency || 0, paused: false, pausedAt: 0, ck: G ? G.ck : -9, tutI: 0, cfx: [], vc: 0, hT: 0, fa: 16, fc: 0, lp: performance.now(), hud: '', end: song.buf.duration + .5 };
   G.ck = 0; G.snap = { mods: { ...(song.tut ? {} : S.mods || {}) }, diff: S.diff, speed: S.speed, lnLen: S.lnLen }; G.perm = perm; G.rec = {}; G.dmult = diffMult(notes, lvOf(mods, song.tut), song.tut); if (rp) G.rp = rp;
   
-  const showV = S.video && song.video && !lite2() && !POFF; vid.style.display = showV ? 'block' : 'none'; vid.style.opacity = Math.max(0, 1 - S.dim); vid.playbackRate = G.rate;
+  const showV = S.video && song.video && !lite2() && !POFF; vid.style.display = showV ? 'block' : 'none'; vid.style.opacity = 1; G.vdim = showV ? S.dim : 0; vid.playbackRate = G.rate;
   vid.muted = true; vid.disablePictureInPicture = true; vid.playsInline = true; vid.style.objectPosition = (S.vpos ?? 50) + '% 50%'; bb.style.opacity = Math.max(0, 1 - S.dim) * .8;
   const fitV = () => { const land = vid.videoWidth > vid.videoHeight, m = S.vmode || 'auto', contain = m === 'contain' || (m === 'auto' && land); vid.style.objectFit = contain ? 'contain' : 'cover'; bb.style.display = 'none'; };
   vid.onloadedmetadata = fitV; fitV();
@@ -1486,6 +1486,7 @@ function draw(n) {
   const hor = (-12 - hy * .4545) / .5455, P = z => 1 / (1 + Math.max(-.2, z) * 1.2), Yp = s => hor + (hy - hor) * s;
   const sc0 = -hor / (hy - hor), sc1 = (H - hor) / (hy - hor), mx = W / 2, X = (xx, s) => mx + (xx - mx) * s, cx = l => x0 + lw * (l + .5);
   c.clearRect(0, 0, W, H);
+  if (G.vdim > 0.004) { c.fillStyle = `rgba(0,0,0,${G.vdim})`; c.fillRect(0, 0, W, H); }
   c.fillStyle = LT ? 'rgba(226,229,231,.95)' : G.odOn ? 'rgba(48,36,8,.85)' : 'rgba(10,10,16,.82)';
   const LA = Math.min(1, Math.max(0, S.laneA ?? 1)); c.globalAlpha = LA;
   c.beginPath(); c.moveTo(X(x0, sc0), 0); c.lineTo(X(x0 + pw, sc0), 0); c.lineTo(X(x0 + pw, sc1), H); c.lineTo(X(x0, sc1), H); c.fill();
@@ -2129,7 +2130,7 @@ async function runDiag() {
   line(`WebView/Chrome: ${ch || '?'} · núcleos: ${navigator.hardwareConcurrency || '?'} · RAM: ${navigator.deviceMemory || '?'} GB`);
   line(`Pantalla: ${innerWidth}×${innerHeight} · ratio ${devicePixelRatio} · modo: ${NATIVE ? 'app' : 'web'} · ahorro: ${LOW ? 'sí' : 'no'}`);
   { const ds = []; for (let i = 0; i < 40; i++) ds.push(await new Promise(r => { const a = performance.now(); requestAnimationFrame(t => r(t - a)); })); ds.sort((a, b) => a - b); const med = ds[20]; line(`Frecuencia de pantalla detectada: ~${Math.round(1000 / med)} Hz`); }
-  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v42`);
+  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v43`);
   line(`Ajuste de rendimiento: ${['Auto','Ahorro','Completo','Mínimo'][S.perf|0]} · clases: ${document.documentElement.className || '(ninguna)'} · autoLite: ${!!S.autoLite}`);
   const frames = (ms, draw) => new Promise(r => { let c = 0, t0 = 0, last = 0, mx = 0; const f = t => { if (!t0) { t0 = last = t; } c++; mx = Math.max(mx, t - last); last = t; if (draw) draw(c); if (t - t0 < ms) requestAnimationFrame(f); else r({ fps: (c - 1) * 1000 / (t - t0), mx }); }; requestAnimationFrame(f); });
   const fmt = r => `${r.fps.toFixed(0)} FPS (peor fotograma ${r.mx.toFixed(0)} ms)`;

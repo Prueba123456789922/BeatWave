@@ -716,7 +716,6 @@ button:not(.mb),label.btn,select,input,textarea{font-family:var(--f2)}
 #list li.hint{display:block!important;clip-path:none!important;background:none!important;padding:24px 16px;text-align:center;color:var(--mut);transform:none!important}
 
 /* ===== v1.9: video sin duplicados, sensación de juego, ajustes con columna de iconos ===== */
-#bgBlur{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
 .tris{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .tris i{position:absolute;bottom:-140px;width:var(--s);height:var(--s);background:#fff;opacity:var(--o);clip-path:polygon(50% 0,100% 100%,0 100%);animation:triUp var(--d) linear var(--dl) infinite;will-change:transform}
 @keyframes triUp{to{transform:translateY(-135vh) rotate(180deg)}}
@@ -1559,5 +1558,4 @@ html.mo:not(.nomo) .screen:not(#game){visibility:hidden!important}
 
 
 /* v40: sin fondo borroso detrás del video; contador de FPS (opcional, Ajustes → Gráficos) */
-#bgBlur{display:none!important}
 #fpsHud{position:fixed;top:calc(var(--sat,0px) + 4px);left:calc(var(--sal,0px) + 6px);z-index:99999;pointer-events:none;font:700 11px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#7CFFB2;background:rgba(0,0,0,.6);padding:3px 7px;border-radius:7px;white-space:nowrap}

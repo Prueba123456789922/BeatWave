@@ -1121,9 +1121,9 @@ function paintGameBg(song, showV) {
 }
 function applyBgLive() {
   if (!G) return; const song = G.song, showV = !!(S.video && song.video && !lite2() && !G.off);
-  vid.style.opacity = 1; G.vdim = showV ? S.dim : 0; bb.style.opacity = Math.max(0, 1 - S.dim) * .8; vid.style.display = showV ? 'block' : 'none';
+  vid.style.opacity = 1; G.vdim = showV ? S.dim : 0; vid.style.display = showV ? 'block' : 'none';
   if (showV && !vid.getAttribute('src')) { vid.src = song.video; vid.currentTime = Math.max(0, G.fz || 0); }
-  if (!showV) bb.style.display = 'none'; paintGameBg(song, showV);
+  paintGameBg(song, showV);
 }
 function begin(song) {
   init(); stop(); stopPreview();
@@ -1147,8 +1147,8 @@ function begin(song) {
   G.ck = 0; G.snap = { mods: { ...(song.tut ? {} : S.mods || {}) }, diff: S.diff, speed: S.speed, lnLen: S.lnLen }; G.perm = perm; G.rec = {}; G.dmult = diffMult(notes, lvOf(mods, song.tut), song.tut); if (rp) G.rp = rp;
   
   const showV = S.video && song.video && !lite2() && !POFF; vid.style.display = showV ? 'block' : 'none'; vid.style.opacity = 1; G.vdim = showV ? S.dim : 0; vid.playbackRate = G.rate;
-  vid.muted = true; vid.disablePictureInPicture = true; vid.playsInline = true; vid.style.objectPosition = (S.vpos ?? 50) + '% 50%'; bb.style.opacity = Math.max(0, 1 - S.dim) * .8;
-  const fitV = () => { const land = vid.videoWidth > vid.videoHeight, m = S.vmode || 'auto', contain = m === 'contain' || (m === 'auto' && land); vid.style.objectFit = contain ? 'contain' : 'cover'; bb.style.display = 'none'; };
+  vid.muted = true; vid.disablePictureInPicture = true; vid.playsInline = true; vid.style.objectPosition = (S.vpos ?? 50) + '% 50%';
+  const fitV = () => { const land = vid.videoWidth > vid.videoHeight, m = S.vmode || 'auto', contain = m === 'contain' || (m === 'auto' && land); vid.style.objectFit = contain ? 'contain' : 'cover'; };
   vid.onloadedmetadata = fitV; fitV();
   if (showV) { vid.src = song.video; vid.currentTime = 0; setTimeout(() => G && vid.play().catch(() => {}), LEAD * 1000); }
   paintGameBg(song, showV);
@@ -1496,14 +1496,14 @@ function draw(n) {
   if (b0 !== undefined) {
     const ph = ((n - b0) / spb % 1 + 1) % 1; c.globalAlpha = .35 * (1 - ph); c.strokeStyle = COL[0]; c.lineWidth = 4; c.beginPath();
     c.moveTo(X(x0, sc0), 0); c.lineTo(X(x0, sc1), H); c.moveTo(X(x0 + pw, sc0), 0); c.lineTo(X(x0 + pw, sc1), H); c.stroke(); c.globalAlpha = 1;
-    if (fxOn()) { c.fillStyle = LT ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.08)'; for (let i = Math.ceil((n - b0) / spb), m = 0; m < 8; i++, m++) { const z = (b0 + i * spb - n) / ap; if (z > 1) break; const s = P(z); c.fillRect(X(x0, s), Yp(s) - 1, pw * s, 2); } }
+    if (fxOn()) { c.fillStyle = LT ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.08)'; c.beginPath(); for (let i = Math.ceil((n - b0) / spb), m = 0; m < 8; i++, m++) { const z = (b0 + i * spb - n) / ap; if (z > 1) break; const s = P(z); c.rect(X(x0, s), Yp(s) - 1, pw * s, 2); } c.fill(); }
   }
-  if (fxOn()) { c.fillStyle = 'rgba(255,255,255,.2)'; const ptc = LOW ? 6 : 16; for (let i = 0; i < ptc; i++) c.fillRect((i * 137.5) % W, H - ((t * 24 + i * 97) % H), 2, 2); }
+  if (fxOn()) { c.fillStyle = 'rgba(255,255,255,.2)'; const ptc = LOW ? 6 : 16; c.beginPath(); for (let i = 0; i < ptc; i++) c.rect((i * 137.5) % W, H - ((t * 24 + i * 97) % H), 2, 2); c.fill(); }
   c.fillStyle = G.odOn ? 'rgba(255,209,102,.2)' : 'rgba(255,255,255,.08)'; c.fillRect(x0, hy - 14, pw, 28);
   c.fillStyle = G.odOn ? '#FFD166' : LT ? COL[0] : '#E8E8EE'; c.fillRect(x0, hy - 1, pw, 3);
   if (fxOn() && G.song.map.en) {
     const e0 = G.song.map.en[Math.max(0, n * 10 | 0)] || 0, bw = W / 32; c.fillStyle = SG[1]; c.globalAlpha = .28;
-    for (let i = 0; i < 32; i++) { const bh = (e0 * .75 + .25) * (14 + 46 * Math.abs(Math.sin(t * 2.1 + i * 1.7) * Math.cos(t * 1.3 + i * .6))); c.fillRect(i * bw + 2, H - bh, bw - 4, bh); }
+    c.beginPath(); for (let i = 0; i < 32; i++) { const bh = (e0 * .75 + .25) * (14 + 46 * Math.abs(Math.sin(t * 2.1 + i * 1.7) * Math.cos(t * 1.3 + i * .6))); c.rect(i * bw + 2, H - bh, bw - 4, bh); } c.fill();
     c.globalAlpha = 1;
   }
   G.held.fill(0); G.pt.forEach(p => G.held[p.lane] = 1);
@@ -1933,7 +1933,6 @@ function applyTheme() { document.documentElement.style.setProperty('--theme', `u
 applyTheme();
 
 // ===== Sensación de juego: clics de interfaz y triángulos flotantes =====
-const bb = $('#bgBlur'), bctx = bb.getContext('2d');
 document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button, .mb, #list li, label.btn')) playWav('click', 1, .55); }, { passive: true });
 ['menu', 'select', 'result'].forEach(id => { const el = document.getElementById(id); if (!el) return; const d = document.createElement('div'); d.className = 'tris'; for (let i = 0; i < 14; i++) { const t = document.createElement('i'); t.style.cssText = `--sx:${((i * 29) % 120) - 60}px;left:${(i * 37 + 11) % 100}%;--s:${40 + (i * 53) % 90}px;--d:${16 + (i * 7) % 18}s;--dl:-${(i * 5) % 20}s;--o:${(.05 + ((i * 13) % 10) / 100).toFixed(2)}`; d.appendChild(t); } el.appendChild(d); });
 
@@ -2130,7 +2129,7 @@ async function runDiag() {
   line(`WebView/Chrome: ${ch || '?'} · núcleos: ${navigator.hardwareConcurrency || '?'} · RAM: ${navigator.deviceMemory || '?'} GB`);
   line(`Pantalla: ${innerWidth}×${innerHeight} · ratio ${devicePixelRatio} · modo: ${NATIVE ? 'app' : 'web'} · ahorro: ${LOW ? 'sí' : 'no'}`);
   { const ds = []; for (let i = 0; i < 40; i++) ds.push(await new Promise(r => { const a = performance.now(); requestAnimationFrame(t => r(t - a)); })); ds.sort((a, b) => a - b); const med = ds[20]; line(`Frecuencia de pantalla detectada: ~${Math.round(1000 / med)} Hz`); }
-  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v43`);
+  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v45`);
   line(`Ajuste de rendimiento: ${['Auto','Ahorro','Completo','Mínimo'][S.perf|0]} · clases: ${document.documentElement.className || '(ninguna)'} · autoLite: ${!!S.autoLite}`);
   const frames = (ms, draw) => new Promise(r => { let c = 0, t0 = 0, last = 0, mx = 0; const f = t => { if (!t0) { t0 = last = t; } c++; mx = Math.max(mx, t - last); last = t; if (draw) draw(c); if (t - t0 < ms) requestAnimationFrame(f); else r({ fps: (c - 1) * 1000 / (t - t0), mx }); }; requestAnimationFrame(f); });
   const fmt = r => `${r.fps.toFixed(0)} FPS (peor fotograma ${r.mx.toFixed(0)} ms)`;

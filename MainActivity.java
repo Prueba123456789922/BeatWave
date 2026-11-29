@@ -40,6 +40,7 @@ public class MainActivity extends BridgeActivity {
             getWindow().setAttributes(lp);
         }
         requestHighRefreshRate();
+        requestFrameRate();
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
@@ -75,10 +76,20 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception e) { /* si algo falla, se queda con la frecuencia normal */ }
     }
 
+    // Android 15 o más: la app declara que su contenido quiere 120 cuadros por segundo (por reflexión, para compilar con cualquier versión del SDK).
+    private void requestFrameRate() {
+        try {
+            if (Build.VERSION.SDK_INT < 35) return;
+            java.lang.reflect.Method m = View.class.getMethod("setRequestedFrameRate", float.class);
+            m.invoke(getWindow().getDecorView(), 120f);
+            if (getBridge() != null && getBridge().getWebView() != null) m.invoke(getBridge().getWebView(), 120f);
+        } catch (Throwable t) { /* si no existe en este Android, no pasa nada */ }
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) { hideBars(); sendInsets(); }
+        if (hasFocus) { hideBars(); sendInsets(); requestHighRefreshRate(); requestFrameRate(); }
     }
 
     private void hideBars() {

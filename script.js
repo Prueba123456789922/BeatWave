@@ -31,7 +31,7 @@ let LOW = HW_LOW, loadedAll = false, menuSkip = 0, lowSec = 0, vzCol = null, vzC
 
 const S = Object.assign({
   speed: 1, lang: 'es', latency: 0, autoSync: true, sfx: .6, video: true, cover: true, diff: 0, size: 64, qual: 0,
-  vib: false, skin: 0, lnLen: 1, mods: {}, vm: 1, vmu: 1, dim: .35, hud: 1, laneA: 1, ringA: 1, perf: 0, fpsCap: 0, showFps: false, autoLite: false, cb: false, uis: 1, country: '',
+  vib: false, skin: 0, lnLen: 1, mods: {}, vm: 1, vmu: 1, dim: .35, hud: 1, laneA: 1, ringA: 1, perf: 0, fpsCap: 0, showFps: false, refreshHz: 60, autoLite: false, cb: false, uis: 1, country: '',
   bgImage: null, accent: 0, pauseSize: 56, pausePos: 'pause-top-right',
   theme: 'menta', n3d: true, vmode: 'auto', vpos: 50
 }, JSON.parse(localStorage.getItem('bwsettings') || '{}'));
@@ -56,11 +56,13 @@ function fpsHud() {
   }
   if (!on && FH.raf) { cancelAnimationFrame(FH.raf); FH.raf = 0; }
 }
+let LASTHZ = 0; // frecuencia de pantalla que le pedimos a Android (60 por defecto: es la más estable)
+function applyHz() { const hz = S.refreshHz || 60; if (hz === LASTHZ || !(window.BWNative && window.BWNative.setRefresh)) return; LASTHZ = hz; try { window.BWNative.setRefresh(hz); } catch (e) {} }
 const lite2 = () => S.perf === 1 || S.perf === 3 || (S.perf !== 2 && !!S.autoLite);
 const minTier = () => S.perf === 3 || (S.perf === 0 && !!S.autoMin); // «Mínimo»: para equipos muy lentos
 if (NATIVE && (S.perfInit || 0) < 3) { S.perfInit = 3; if (S.perf === 2 || !S.perf) { S.perf = 0; S.autoLite = true; } try { localStorage.setItem('bwsettings', JSON.stringify(S)); } catch (e) {} }
 if (!S.capInit) { S.capInit = 1; S.fpsCap = 0; S.fps30 = false; try { localStorage.setItem('bwsettings', JSON.stringify(S)); } catch (e) {} }
-function applyPerf() { LOW = S.perf === 1 || S.perf === 3 || (S.perf !== 2 && (HW_LOW || !!S.autoLite)); const h = document.documentElement.classList; h.toggle('lite', LOW); h.toggle('lite2', lite2()); h.toggle('lite3', minTier()); h.toggle('nofx', NATIVE || LOW); fpsHud(); }
+function applyPerf() { LOW = S.perf === 1 || S.perf === 3 || (S.perf !== 2 && (HW_LOW || !!S.autoLite)); const h = document.documentElement.classList; h.toggle('lite', LOW); h.toggle('lite2', lite2()); h.toggle('lite3', minTier()); h.toggle('nofx', NATIVE || LOW); fpsHud(); applyHz(); }
 function applyUis() { document.documentElement.style.fontSize = Math.round((S.uis || 1) * 100) + '%'; }
 function perfWatch(f, el) { if (!loadedAll || S.perf !== 0 || S.autoLite || document.hidden || el > 1500) { lowSec = 0; return; } lowSec = f < 20 ? lowSec + 1 : 0; if (lowSec >= 5) { S.autoLite = true; saveSettings(); applyPerf(); msg('Modo ahorro activado para que todo vaya más fluido. Puedes cambiarlo en Ajustes → Gráficos.'); } }
 function applyAccent() {
@@ -934,7 +936,7 @@ function bindSettings() {
   $('#sPerf').value = String(S.perf || 0); $('#sCb').checked = !!S.cb; $('#sUis').value = Math.round((S.uis || 1) * 100); $('#oUis').textContent = Math.round((S.uis || 1) * 100) + '%';
   $('#sLane').value = Math.round((S.laneA ?? 1) * 100); $('#oLane').textContent = Math.round((S.laneA ?? 1) * 100) + '%'; $('#sRing').value = Math.round((S.ringA ?? 1) * 100); $('#oRing').textContent = Math.round((S.ringA ?? 1) * 100) + '%';
   $$('#settings select').forEach(s => s._sync && s._sync()); $$('#settings input[type=range]').forEach(r => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'));
-  $('#sTap').checked = S.tapSnd !== false; $('#sHitFx').checked = S.hitFx !== false; $('#sFpsCap').value = String(S.fpsCap | 0); $('#sShowFps').checked = !!S.showFps; $('#sPrev').checked = S.prev !== false; $('#sShape').value = S.shape || 'round'; $('#sPrac').checked = !!S.prac; $('#sPracAt').value = String(S.pracAt || 0);
+  $('#sTap').checked = S.tapSnd !== false; $('#sHitFx').checked = S.hitFx !== false; $('#sFpsCap').value = String(S.fpsCap | 0); $('#sRefresh').value = String(S.refreshHz || 60); $('#sShowFps').checked = !!S.showFps; $('#sPrev').checked = S.prev !== false; $('#sShape').value = S.shape || 'round'; $('#sPrac').checked = !!S.prac; $('#sPracAt').value = String(S.pracAt || 0);
   syncWheels();
   $('#bgImgInfo').textContent = S.bgImage ? 'Imagen de ambiente aplicada.' : 'Ninguna imagen seleccionada.';
 }
@@ -947,7 +949,7 @@ $('#settings').oninput = () => {
   S.vm = +$('#sVm').value; S.vmu = +$('#sMu').value; S.sfx = +$('#sSfx').value; S.video = $('#sVideo').checked; S.cover = $('#sCover').checked; S.vib = $('#sVib').checked; S.dim = +$('#sDim').value;
   { const pf0 = S.perf; S.perf = +$('#sPerf').value; S.cb = $('#sCb').checked; S.uis = +$('#sUis').value / 100; if (S.perf === 0 && pf0 !== 0) { S.autoLite = false; S.autoMin = false; } applyPerf(); applyUis(); }
   S.laneA = +$('#sLane').value / 100; S.ringA = +$('#sRing').value / 100;
-  S.tapSnd = $('#sTap').checked; S.hitFx = $('#sHitFx').checked; S.fpsCap = +$('#sFpsCap').value; S.fps30 = false; S.showFps = $('#sShowFps').checked; fpsHud(); S.prev = $('#sPrev').checked; S.shape = $('#sShape').value; S.prac = $('#sPrac').checked; S.pracAt = +$('#sPracAt').value;
+  S.tapSnd = $('#sTap').checked; S.hitFx = $('#sHitFx').checked; S.fpsCap = +$('#sFpsCap').value; S.refreshHz = +$('#sRefresh').value || 60; applyHz(); S.fps30 = false; S.showFps = $('#sShowFps').checked; fpsHud(); S.prev = $('#sPrev').checked; S.shape = $('#sShape').value; S.prac = $('#sPrac').checked; S.pracAt = +$('#sPracAt').value;
   S.pauseSize = +$('#sPauseSize').value; S.pausePos = $('#sPausePos').value; S.hud = (+$('#sHud').value || 100) / 100; $('#oHud').textContent = Math.round(S.hud * 100) + '%'; { const o3 = S.n3d; S.theme = $('#sTheme').value; S.n3d = $('#sN3d').checked; S.vmode = $('#sVfit').value; S.vpos = +$('#sVpos').value; applyTheme(); if (o3 !== S.n3d && typeof GFX !== 'undefined' && GFX) { try { buildGfx(GFX.r); } catch (e) {} } }
   applySkin(); applyAccent(); applyPauseUI(); applyVol(); saveSettings(); bindSettings(); info(); if (songs.length) renderList();
   if (G) resize();
@@ -1146,10 +1148,10 @@ function begin(song) {
     st: 0, stg: null, hp: 1, failed: false, od: 0, odOn: false, fx: [], flash: [0, 0, 0], held: [0, 0, 0], pt: new Map(), last: -2, lat: ctx.outputLatency || ctx.baseLatency || 0, paused: false, pausedAt: 0, ck: G ? G.ck : -9, tutI: 0, cfx: [], vc: 0, hT: 0, fa: 16, fc: 0, lp: performance.now(), hud: '', end: song.buf.duration + .5 };
   G.ck = 0; G.snap = { mods: { ...(song.tut ? {} : S.mods || {}) }, diff: S.diff, speed: S.speed, lnLen: S.lnLen }; G.perm = perm; G.rec = {}; G.dmult = diffMult(notes, lvOf(mods, song.tut), song.tut); if (rp) G.rp = rp;
   
-  const showV = S.video && song.video && !lite2() && !POFF; vid.style.display = showV ? 'block' : 'none'; vid.style.opacity = 1; G.vdim = showV ? S.dim : 0; vid.playbackRate = G.rate;
+  const showV = S.video && song.video && !lite2() && !POFF; vid.style.display = showV ? 'block' : 'none'; vid.style.opacity = 1; G.vdim = showV ? S.dim : 0; vid.playbackRate = G.rate; if (showV) QH = Math.min(QH, 1.25 / Math.min(devicePixelRatio || 1, 2));
   vid.muted = true; vid.disablePictureInPicture = true; vid.playsInline = true; vid.style.objectPosition = (S.vpos ?? 50) + '% 50%';
   const fitV = () => { const land = vid.videoWidth > vid.videoHeight, m = S.vmode || 'auto', contain = m === 'contain' || (m === 'auto' && land); vid.style.objectFit = contain ? 'contain' : 'cover'; };
-  vid.onloadedmetadata = fitV; fitV();
+  vid.onloadedmetadata = () => { fitV(); const big = Math.max(vid.videoWidth, vid.videoHeight); if (big > 1300 && G && G.song && !G.song._vwarn) { G.song._vwarn = 1; msg(`Este video es muy pesado (${vid.videoWidth}×${vid.videoHeight}). Si va lento, conviértelo a 720p.`); } }; fitV();
   if (showV) { vid.src = song.video; vid.currentTime = 0; setTimeout(() => G && vid.play().catch(() => {}), LEAD * 1000); }
   paintGameBg(song, showV);
   $('#btnPause').innerHTML = ico('pause');
@@ -1248,7 +1250,7 @@ function judge(d, type, lane, e) {
   G[k]++; G.combo++; if (G.combo % 25 === 0) G.cfx.push({ t: T(), n: G.combo, v: Math.min(4, G.combo / 25 | 0) }); G.hp = Math.min(1, G.hp + .015); G.max = Math.max(G.max, G.combo);
   { const W = { perf: 300, great: 100, good: 50 }[k]; G.score += W * (1 + Math.min(G.combo, 100) / 100) * G.mult; } // valor del golpe × bono de combo (hasta ×2 con 100 de combo) × multiplicador de mods: más notas = más puntos
   G.od = Math.min(1, G.od + (k === 'good' ? .015 : .03)); if (G.od >= 1 && !G.odOn) { G.odOn = true; G.pop = { k: 'overdrive', t: T() }; } else G.pop = { k, t: T(), e: k === 'perf' ? 0 : e };
-  G.fx.push({ l: lane, t: T(), k: type }); sfx(PITCH[type]); if (S.vib && navigator.vibrate) navigator.vibrate(6);
+  if (hitLvl() > 0) G.fx.push({ l: lane, t: T(), k: type }); sfx(PITCH[type]); if (S.vib && navigator.vibrate) navigator.vibrate(6);
 }
 function holdTick(o, dt) { o.tk = (o.tk || 0) + dt; while (o.tk >= .25) { o.tk -= .25; G.score += 10 * G.mult; } } // como los ticks de slider de osu!: 10 puntos; al terminar la nota larga, 30
 function miss() { if (!G) return; G.miss++; G.combo = 0; G.hp = Math.max(0, G.hp - .07); playWav('miss', 1, .8); G.od = Math.max(0, G.od - .2); G.pop = { k: 'miss', t: T() }; }
@@ -1297,6 +1299,7 @@ addEventListener('keyup', e => { if (KEYS[e.key.toLowerCase()] !== undefined) up
 
 /* ---------- Bucle ---------- */
 const fxOn = () => S.qual !== 2 && !lite2();
+const hitLvl = () => (S.hitFx === false || S.perf === 3 || minTier() ? 0 : (S.perf === 1 || LOW || S.qual === 2 ? 1 : 2));
 function loop() {
   if (!G) return;
   raf = requestAnimationFrame(loop);
@@ -1343,7 +1346,7 @@ function frame() {
       const o = p.note; if (!o) return; if (n >= o.t + o.d) return endHold(o, p, n);
       if (o.type !== 'slide' || Math.abs((p.x ?? laneX(p.lane)) - laneX(lanePos(o, n))) < geo().lw * 1) {
         o.on += dt; holdTick(o, dt);
-        if ((o.tk = (o.tk || 0) + dt) > .25) { o.tk = 0; G.fx.push({ l: Math.round(lanePos(o, n)), t: T() }); }
+        if ((o.tk = (o.tk || 0) + dt) > .25) { o.tk = 0; if (hitLvl() > 0) G.fx.push({ l: Math.round(lanePos(o, n)), t: T() }); }
       } else o.off += dt;
     });
     if (G.odOn) { G.od -= dt / 8; if (G.od <= 0) { G.od = 0; G.odOn = false; } }
@@ -1482,7 +1485,7 @@ function drawCombo(t, hy, x0, pw) {
 function draw(n) {
   if (!G || !GFX || !H) { resize(); if (!GFX || !G) return; }
   const { pw, x0, lw, hy, sz } = geo(), spb = 60 / G.bpm, ap = Math.min(2.4, Math.max(1.2, spb * 4)) / S.speed, u = GFX.u, t = T();
-  const LT = isLT(), SG = STAGES[G.st], FXO = fxOn();
+  const LT = isLT(), SG = STAGES[G.st], FXO = fxOn(), HL = hitLvl();
   const hor = (-12 - hy * .4545) / .5455, P = z => 1 / (1 + Math.max(-.2, z) * 1.2), Yp = s => hor + (hy - hor) * s;
   const sc0 = -hor / (hy - hor), sc1 = (H - hor) / (hy - hor), mx = W / 2, X = (xx, s) => mx + (xx - mx) * s, cx = l => x0 + lw * (l + .5);
   c.clearRect(0, 0, W, H);
@@ -1537,11 +1540,11 @@ function draw(n) {
   for (let i = G.fx.length - 1; i >= 0; i--) {
     const f = G.fx[i], k = (t - f.t) / (f.k === 'flick' ? .4 : .28); if (k >= 1) { G.fx.splice(i, 1); continue; }
     const zz = u * (1 + k * .7), x = cx(f.l); c.globalAlpha = 1 - k; c.drawImage(GFX.spr[COL[f.l]].rec, (x - zz / 2) | 0, (hy - zz / 2) | 0, zz, zz);
-    if (S.hitFx !== false && f.k !== 'flick' && FXO) { c.strokeStyle = COL[f.l]; c.lineWidth = 5 * (1 - k) + 1; c.globalAlpha = (1 - k) * .85; c.beginPath(); c.arc(x, hy, sz * (.4 + k * 1.05), 0, 7); c.stroke(); c.fillStyle = '#fff'; c.globalAlpha = (1 - k) * (1 - k) * .35; c.beginPath(); c.arc(x, hy, sz * .5, 0, 7); c.fill(); }
+    if (HL > 1 && f.k !== 'flick' && FXO) { c.strokeStyle = COL[f.l]; c.lineWidth = 5 * (1 - k) + 1; c.globalAlpha = (1 - k) * .85; c.beginPath(); c.arc(x, hy, sz * (.4 + k * 1.05), 0, 7); c.stroke(); c.fillStyle = '#fff'; c.globalAlpha = (1 - k) * (1 - k) * .35; c.beginPath(); c.arc(x, hy, sz * .5, 0, 7); c.fill(); }
     if (f.k === 'flick') {
       const d = f.dir || 1, e = 1 - (1 - k) * (1 - k), spr = GFX.spr[COL[f.l]][d < 0 ? 'flickL' : 'flickR'];
-      for (let g = 3; g >= 0; g--) { const ee = Math.max(0, e - g * .1); c.globalAlpha = (1 - k) * (g === 0 ? 1 : .3 / g); c.drawImage(spr, (x + d * lw * 1.15 * ee - u / 2) | 0, (hy - u / 2) | 0, u, u); }
-    } else if (fxOn()) { c.fillStyle = COL[f.l]; const pts = LOW ? 3 : 6; for (let p = 0; p < pts; p++) { const an = p * 1.047 + f.t * 7, r = sz * (.55 + k * .6); c.fillRect(x + Math.cos(an) * r - 2, hy + Math.sin(an) * r * .8 - 2, 4, 4); } }
+      for (let g = HL > 1 ? 3 : 0; g >= 0; g--) { const ee = Math.max(0, e - g * .1); c.globalAlpha = (1 - k) * (g === 0 ? 1 : .3 / g); c.drawImage(spr, (x + d * lw * 1.15 * ee - u / 2) | 0, (hy - u / 2) | 0, u, u); }
+    } else if (HL > 1 && fxOn()) { c.fillStyle = COL[f.l]; const pts = LOW ? 3 : 6; for (let p = 0; p < pts; p++) { const an = p * 1.047 + f.t * 7, r = sz * (.55 + k * .6); c.fillRect(x + Math.cos(an) * r - 2, hy + Math.sin(an) * r * .8 - 2, 4, 4); } }
   }
   drawCombo(t, hy, x0, pw);
   c.globalAlpha = 1; c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(0, 0, W * Math.min(1, Math.max(0, n / G.song.buf.duration)), 3);
@@ -1690,7 +1693,11 @@ function renderPersonal(s, body) {
   if (!r && !H.length) { body.append(el('div', 'rkMsg', 'Aún no has terminado esta canción. Tus intentos y tu mejor puntaje aparecerán aquí.')); return; }
   const pb = el('div', 'pbest'); [['Mejor puntaje', r ? (r.best || 0).toLocaleString() : '—'], ['Precisión', r ? r.acc + '%' : '—'], ['Intentos', r ? r.plays : H.length]].forEach(([t, v]) => { const d = el('div'); d.append(el('small', '', t), el('b', '', v)); pb.append(d); }); body.append(pb);
   const rpb = loadRep(k); if (rpb) { const b = el('button', 'rpBtn', 'Ver mejor repetición'); b.onclick = () => startReplay(s, rpb); body.append(b); }
-  if (H.length > 1) { const mx = Math.max(...H.map(x => x.s), 1), W = 300, Hh = 80, pts = H.map((x, i) => `${(i / (H.length - 1) * (W - 20) + 10).toFixed(1)},${(Hh - 10 - x.s / mx * (Hh - 20)).toFixed(1)}`).join(' '); const ch = el('div', 'pchart'); ch.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" height="100%" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`; body.append(ch); }
+  if (H.length > 1) { // gráfica de tus intentos: usa todo el alto (de tu peor a tu mejor puntaje), con área suave y un punto en el último intento
+    const mn = Math.min(...H.map(x => x.s)), mx = Math.max(...H.map(x => x.s), mn + 1), W = 300, Hh = 100, px = i => i / (H.length - 1) * (W - 28) + 14, py = v => Hh - 16 - (v - mn) / (mx - mn) * (Hh - 34);
+    const pts = H.map((x, i) => `${px(i).toFixed(1)},${py(x.s).toFixed(1)}`), area = `M${px(0).toFixed(1)},${Hh - 6} L${pts.join(' L')} L${px(H.length - 1).toFixed(1)},${Hh - 6} Z`, last = H[H.length - 1];
+    const ch = el('div', 'pchart'); ch.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" height="100%" preserveAspectRatio="none"><defs><linearGradient id="rkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".38"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><path d="${area}" fill="url(#rkG)"/><polyline points="${pts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; body.append(ch);
+    const dot = document.createElement('i'); dot.className = 'pdot'; dot.style.left = (px(H.length - 1) / W * 100) + '%'; dot.style.top = (py(last.s) / Hh * 100) + '%'; ch.append(dot); }
   body.append(el('div', 'pH', 'Intentos recientes · toca uno para ver el detalle')); const ul = el('ul', 'rkList');
   [...H].reverse().forEach(x => { const li = el('li'); li.style.gridTemplateColumns = '1fr auto auto auto'; li.classList.add('tap'); li.onclick = () => showPlay(s, x); const rk = el('span', 'rk'); rk.innerHTML = rkh(x.r); rk.style.color = RC[x.r] || '#FFD166'; const d = new Date(x.d); li.append(el('span', 'nm', d.toLocaleDateString() + (x.m ? ' · ' + x.m : '')), el('span', '', x.a + '%'), rk, el('span', 'sc', x.s.toLocaleString())); ul.append(li); });
   body.append(ul);
@@ -2064,6 +2071,11 @@ async function shareResult() {
   if (g.mult !== 1 && g.modsTxt) { x.font = `600 32px ${FONT}`; x.fillStyle = acc1; x.fillText(roundedText(x, g.modsTxt + ' · ×' + g.mult.toFixed(2), 900), W2 / 2, 1160); }
   x.font = `800 46px ${FONT1}`; x.fillStyle = acc1; x.fillText('BeatWave', W2 / 2, 1280);
   cv2.toBlob(async b => { if (!b) return msg('No pude crear la imagen.'); const f = new File([b], 'beatwave-resultado.png', { type: 'image/png' });
+    if (window.BWNative && window.BWNative.shareImage) { // app Android: guarda la imagen y abre la lista de aplicaciones para compartir
+      try { const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
+        const out = window.BWNative.shareImage(String(url).split(',')[1], `${(g.score | 0).toLocaleString()} puntos en «${g.song.title}» con BeatWave`);
+        if (out !== 'ok') msg('No pude compartir: ' + out); } catch (e) { msg('No pude compartir la imagen.'); }
+      return; }
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: `${(g.score | 0).toLocaleString()} puntos en «${g.song.title}» con BeatWave` }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); msg('Imagen guardada'); }, 'image/png');
 }
@@ -2129,7 +2141,7 @@ async function runDiag() {
   line(`WebView/Chrome: ${ch || '?'} · núcleos: ${navigator.hardwareConcurrency || '?'} · RAM: ${navigator.deviceMemory || '?'} GB`);
   line(`Pantalla: ${innerWidth}×${innerHeight} · ratio ${devicePixelRatio} · modo: ${NATIVE ? 'app' : 'web'} · ahorro: ${LOW ? 'sí' : 'no'}`);
   { const ds = []; for (let i = 0; i < 40; i++) ds.push(await new Promise(r => { const a = performance.now(); requestAnimationFrame(t => r(t - a)); })); ds.sort((a, b) => a - b); const med = ds[20]; line(`Frecuencia de pantalla detectada: ~${Math.round(1000 / med)} Hz`); }
-  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v45`);
+  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v46`);
   line(`Ajuste de rendimiento: ${['Auto','Ahorro','Completo','Mínimo'][S.perf|0]} · clases: ${document.documentElement.className || '(ninguna)'} · autoLite: ${!!S.autoLite}`);
   const frames = (ms, draw) => new Promise(r => { let c = 0, t0 = 0, last = 0, mx = 0; const f = t => { if (!t0) { t0 = last = t; } c++; mx = Math.max(mx, t - last); last = t; if (draw) draw(c); if (t - t0 < ms) requestAnimationFrame(f); else r({ fps: (c - 1) * 1000 / (t - t0), mx }); }; requestAnimationFrame(f); });
   const fmt = r => `${r.fps.toFixed(0)} FPS (peor fotograma ${r.mx.toFixed(0)} ms)`;

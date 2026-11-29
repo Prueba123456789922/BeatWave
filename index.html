@@ -146,7 +146,7 @@
 
 <!-- GAMEPLAY -->
 <section id="game" class="screen">
-  <video id="bgVideo" muted playsinline loop></video>
+  <video id="bgVideo" muted playsinline loop preload="auto" disablepictureinpicture disableremoteplayback></video>
   <div id="field"></div><canvas id="cv"></canvas>
   <div id="pauseWrap" class="pause-top-right">
     <button id="btnPause" class="pauseBtn big" aria-label="Pausa"><svg class="i" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></button>
@@ -323,8 +323,9 @@
   <label data-cat="gfx">Forma de las notas <select id="sShape"><option value="round">Redondeadas</option><option value="circle">Circulares</option><option value="sharp">Cuadradas</option></select></label>
   <label data-cat="gfx" class="chk"><input id="sHitFx" type="checkbox"> Animación al golpear la nota</label>
   <label data-cat="gfx">Límite de FPS <select id="sFpsCap"><option value="0">Sin límite (a la velocidad de tu pantalla)</option><option value="60">60 FPS</option><option value="30">30 FPS (celulares lentos)</option></select></label>
+  <label data-cat="gfx">Frecuencia de pantalla (app) <select id="sRefresh"><option value="60">60 Hz: estable (recomendado)</option><option value="90">90 Hz (si tu teléfono la tiene)</option><option value="120">120 Hz: máxima (puede dar tirones en equipos modestos)</option></select></label>
   <label data-cat="gfx" class="chk"><input id="sShowFps" type="checkbox"> Mostrar contador de FPS en pantalla</label>
-  <label data-cat="gfx">Rendimiento <select id="sPerf"><option value="0">Auto: se ajusta sola</option><option value="1">Ahorro: para equipos lentos</option><option value="2">Completo: todos los efectos</option><option value="3">Mínimo: para equipos muy lentos</option></select></label>
+  <label data-cat="gfx">Rendimiento <select id="sPerf"><option value="0">Auto: se ajusta sola</option><option value="1">Ahorro: efectos al golpear reducidos, sin partículas</option><option value="2">Completo: todos los efectos</option><option value="3">Mínimo: sin efectos al golpear, baja resolución, sin video</option></select></label>
   <button data-cat="gfx" id="btnDiag" type="button" class="diagBtn">Probar el rendimiento de mi teléfono</button>
   <label data-cat="gfx" class="chk"><input id="sCb" type="checkbox"> Modo daltónico (colores de notas contrastados)</label>
   <label data-cat="gfx">Tamaño del texto <output id="oUis"></output><input id="sUis" type="range" min="90" max="140" step="10"></label>

@@ -77,7 +77,7 @@ function applyPauseUI() {
 let WELCOME = true, OUT, MUS, TUT = null, LTm = 0, ctx, songs = [], sel = null, PICKED = false, SELM = false, SELS = new Set(), G = null, raf = 0, booted = false;
 
 const fade = $('#fade'); let goT = 0;
-const applyVol = () => { if (OUT) { OUT.gain.value = S.vm; MUS.gain.value = S.vmu; } };
+const applyVol = () => { if (OUT) { OUT.gain.value = S.vm * 1.8; MUS.gain.value = S.vmu; } };
 const idle = () => $('#menu').classList.contains('active') || $('#select').classList.contains('active');
 const go = id => { if (SELM && id !== 'select') setSelMode(false); try { Ads.banner(id !== 'game' && id !== 'welcome'); } catch (e) {} fade.classList.add('on'); clearTimeout(goT); goT = setTimeout(() => { $$('.screen').forEach(e => e.classList.toggle('active', e.id === id)); if (id === 'select' || id === 'menu') { preview(sel); muffle(false); } if (id === 'menu') { setMenu(false); if (!menuRaf) menuRaf = requestAnimationFrame(menuFrame); } fade.classList.remove('on'); }, 170); };
 $$('[data-go]').forEach(b => b.onclick = () => { if (G) stop(); go(b.dataset.go); });
@@ -87,7 +87,7 @@ function init() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     try { ctx = new AC({ latencyHint: LOW ? 'balanced' : 'interactive' }); } catch (e) { ctx = new AC(); }
-    OUT = ctx.createGain(); OUT.connect(ctx.destination); MUS = ctx.createGain(); MUS.connect(OUT); applyVol();
+    OUT = ctx.createGain(); { const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 14; lim.attack.value = .002; lim.release.value = .12; OUT.connect(lim); lim.connect(ctx.destination); } MUS = ctx.createGain(); MUS.connect(OUT); applyVol();
     (window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 3000 }) : f => setTimeout(f, 1500))(() => { try { TUT = TUT || makeTutorial(); showPin(); } catch (e) { showErr('Tutorial: ' + e.message); } });
   }
   if (ctx.state !== 'running' && !(G && G.paused)) try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
@@ -98,7 +98,7 @@ function init() {
 const SFXB = {}; let master;
 const SFXW = {}; let sfxLoading = false;
 async function loadSfxWav() { if (sfxLoading || !ctx) return; sfxLoading = true; for (const n of ['tap', 'miss', 'combo', 'click']) { try { const r = await fetch(`assets/sfx/${n}.wav`); if (!r.ok) continue; SFXW[n] = await ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) {} } }
-function playWav(n, rate = 1, vol = 1) { const b = SFXW[n]; if (!b || S.sfx < .01) return false; if (!master) { master = ctx.createGain(); master.connect(OUT); } const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = Math.min(1.5, S.sfx * vol * 1.4); s.connect(g); g.connect(master); s.start(); return true; }
+function playWav(n, rate = 1, vol = 1) { const b = SFXW[n]; if (!b || S.sfx < .01) return false; if (!master) { master = ctx.createGain(); master.connect(OUT); } const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = Math.min(3, S.sfx * vol * 1.4); s.connect(g); g.connect(master); s.start(); return true; }
 // Efecto «whoosh» al terminar la canción (se genera con el audio del propio juego: no necesita archivos)
 function whoosh(fail) {
   if (!ctx || S.sfx < .01) return; if (!master) { master = ctx.createGain(); master.connect(OUT); }
@@ -246,10 +246,12 @@ async function bootLoad() {
   renderPls(); if (!PICKED || !vis().includes(sel)) sel = vis()[0] || sel; renderList(); info(); if (idle()) { preview(sel); muffle(false); }
 }
 // Canciones guardadas: el audio vive aparte y se decodifica solo cuando hace falta (arranque rápido).
-function lazySong(o, dur) { const s = { ...o, lazy: true, dur }; let real = null; Object.defineProperty(s, 'buf', { get: () => real || { duration: dur, length: 0, _stub: true }, set: v => { real = v; }, configurable: true, enumerable: true }); return s; }
+function lazySong(o, dur) { const s = { ...o, lazy: true, dur, _lz: true }; let real = null; Object.defineProperty(s, 'buf', { get: () => real || { duration: dur, length: 0, _stub: true }, set: v => { real = v; }, configurable: true, enumerable: true }); return s; }
+// Libera el audio decodificado (cientos de MB) de las canciones guardadas que ya no se usan: menos memoria = menos tirones al azar.
+function freeOthers(keep) { for (const o of songs) { if (o === keep || !o._lz || o.lazy || o === sel || (G && G.song === o)) continue; try { o.buf = null; o._dec = null; o.lazy = true; } catch (e) {} } }
 async function ensureBuf(s) {
   if (!s || !s.buf || !s.buf._stub) return s && s.buf;
-  if (!s._dec) s._dec = (async () => { const a = await DB.audioGet(s.id); if (!a || !a.ab) throw new Error('Audio no encontrado'); const buf = await ctx.decodeAudioData(a.ab.slice(0)); s.buf = buf; s.lazy = false; return buf; })().catch(e => { s._dec = null; throw e; });
+  if (!s._dec) s._dec = (async () => { const a = await DB.audioGet(s.id); if (!a || !a.ab) throw new Error('Audio no encontrado'); const buf = await ctx.decodeAudioData(a.ab.slice(0)); s.buf = buf; s.lazy = false; freeOthers(s); return buf; })().catch(e => { s._dec = null; throw e; });
   return s._dec;
 }
 
@@ -1103,10 +1105,18 @@ const T = () => performance.now() / 1000;
 const now = () => (aclock() - G.t0 - S.latency / 1000) * G.rate - (G.song.map.offset || 0) + (G.off || 0);
 
 // ★ SIN COUNTDOWN AL INICIO
+let BAKED = null, BK = {};
+function bakeCached(song, d) { const k = song.cover + '|' + d + '|' + innerWidth; if (BK.k === k && BK.u) return BK.u; const u = bakeBg(song.img, d); BK = { k, u }; return u; }
+function bakeBg(img, d) {
+  try { if (!img || !img.complete || !img.naturalWidth) return null; const w = Math.min(540, innerWidth || 360), h = Math.round(w * (innerHeight || 640) / (innerWidth || 360)), k = document.createElement('canvas'); k.width = w; k.height = h; const g2 = k.getContext('2d');
+    const sc = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * sc, ih = img.naturalHeight * sc; g2.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    const gr = g2.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, `rgba(0,0,0,${d})`); gr.addColorStop(1, `rgba(0,0,0,${Math.min(.95, d + .25)})`); g2.fillStyle = gr; g2.fillRect(0, 0, w, h); return k.toDataURL('image/jpeg', .82); } catch (e) { return null; }
+}
 function paintGameBg(song, showV) {
   const g = $('#game'), d = S.dim;
   if (showV) { g.style.background = '#05050a'; return; } // con video no se muestra la portada detrás (evita el texto duplicado)
   if (S.bgImage) g.style.background = `linear-gradient(rgba(0,0,0,${d}),rgba(0,0,0,${Math.min(.95, d + .25)})),url(${S.bgImage}) center/cover`;
+  else if (S.cover && song.cover && (BAKED = bakeCached(song, d))) g.style.background = `url(${BAKED}) center/cover`;
   else g.style.background = S.cover && song.cover ? `linear-gradient(rgba(0,0,0,${d}),rgba(0,0,0,${Math.min(.95, d + .25)})),url(${song.cover}) center/cover` : isLT() ? 'linear-gradient(#0f4a2a,#051a0d)' : `linear-gradient(rgba(0,0,0,${d}),rgba(0,0,0,${Math.min(.98, d + .15)})),var(--theme) center/cover`;
 }
 function applyBgLive() {
@@ -1262,8 +1272,9 @@ function nearest(l, n, fn) {
   return best && { o: best, d: bd, e: best.t - n };
 }
 function flickHit(l, dir) { const r = nearest(l, now(), o => o.type === 'flick' && (!dir || o.dir === dir)); if (r) { r.o.state = 1; recHit(r.o, r.e); judge(r.d, 'flick', l, r.e); G.fx[G.fx.length - 1].dir = r.o.dir; } }
+// Si el hilo estaba ocupado, se descuenta lo que tardó en atender el toque (hora real del evento).
 function down(id, l, x, flick, ts) {
-  if (!G || G.paused || G.rp) return; const n = now() - (ts ? Math.min(.12, Math.max(0, (performance.now() - ts) / 1000)) * G.rate : 0); // si el hilo estaba ocupado, se descuenta lo que tardó en atender el toque G.flash[l] = 1; const p = { lane: l, from: l, t: n, x0: x, x, note: null }; G.pt.set(id, p);
+  if (!G || G.paused || G.rp) return; const n = now() - (ts ? Math.min(.12, Math.max(0, (performance.now() - ts) / 1000)) * G.rate : 0); G.flash[l] = 1; const p = { lane: l, from: l, t: n, x0: x, x, note: null }; G.pt.set(id, p);
   if (flick) return flickHit(l);
   const r = nearest(l, n, o => o.type !== 'flick'); if (!r) return;
   recHit(r.o, r.e); judge(r.d, r.o.type, l, r.e); if (r.o.type === 'tap') r.o.state = 1; else { r.o.state = 2; p.note = r.o; }
@@ -1878,7 +1889,7 @@ new MutationObserver(m => m.forEach(r => { const e = r.target; if (e.classList.c
   .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 // ===== Bienvenida =====
 function playWelcome(c0) {
-  const m = c0.createGain(); m.gain.value = .9; m.connect(c0.destination); const t = c0.currentTime + .05;
+  const m = c0.createGain(); m.gain.value = 1.4; m.connect(c0.destination); const t = c0.currentTime + .05;
   const tone = (f, d, v, len, type = 'sine') => { const o = c0.createOscillator(), g = c0.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(v, t + d + .05); g.gain.exponentialRampToValueAtTime(.001, t + d + len); o.connect(g); g.connect(m); o.start(t + d); o.stop(t + d + len + .05); };
   [261.63, 329.63, 392, 523.25].forEach(f => tone(f, 0, .09, 2.6, 'triangle'));
   [[523.25, .15], [659.25, .33], [783.99, .51], [1046.5, .72], [1318.5, 1]].forEach(([f, d]) => tone(f, d, .2, 1.8));
@@ -2118,7 +2129,7 @@ async function runDiag() {
   line(`WebView/Chrome: ${ch || '?'} · núcleos: ${navigator.hardwareConcurrency || '?'} · RAM: ${navigator.deviceMemory || '?'} GB`);
   line(`Pantalla: ${innerWidth}×${innerHeight} · ratio ${devicePixelRatio} · modo: ${NATIVE ? 'app' : 'web'} · ahorro: ${LOW ? 'sí' : 'no'}`);
   { const ds = []; for (let i = 0; i < 40; i++) ds.push(await new Promise(r => { const a = performance.now(); requestAnimationFrame(t => r(t - a)); })); ds.sort((a, b) => a - b); const med = ds[20]; line(`Frecuencia de pantalla detectada: ~${Math.round(1000 / med)} Hz`); }
-  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v40`);
+  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v42`);
   line(`Ajuste de rendimiento: ${['Auto','Ahorro','Completo','Mínimo'][S.perf|0]} · clases: ${document.documentElement.className || '(ninguna)'} · autoLite: ${!!S.autoLite}`);
   const frames = (ms, draw) => new Promise(r => { let c = 0, t0 = 0, last = 0, mx = 0; const f = t => { if (!t0) { t0 = last = t; } c++; mx = Math.max(mx, t - last); last = t; if (draw) draw(c); if (t - t0 < ms) requestAnimationFrame(f); else r({ fps: (c - 1) * 1000 / (t - t0), mx }); }; requestAnimationFrame(f); });
   const fmt = r => `${r.fps.toFixed(0)} FPS (peor fotograma ${r.mx.toFixed(0)} ms)`;

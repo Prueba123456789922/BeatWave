@@ -1,1 +1,92 @@
-
+# BeatWave · crea el APK automáticamente en GitHub (no necesitas Android Studio).
+# Cada vez que subas cambios a la rama principal, ve a Actions → «Android APK» → Artifacts:
+#   · BeatWave-debug-apk        → APK de pruebas (BeatWave-debug.apk)
+#   · BeatWave-APK-para-Uptodown → APK firmado para publicar (BeatWave-1.0.0.apk)
+name: Android APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Instalar Capacitor
+        run: |
+          npm install @capacitor/core @capacitor/app @capacitor/android @capacitor/local-notifications
+          npm install -D @capacitor/cli esbuild
+      - name: Preparar la carpeta web
+        run: node tools/copy-www.js
+      - name: Crear el proyecto Android
+        run: npx cap add android
+      - name: Ajustes de BeatWave
+        run: node tools/patch-android.js
+      - name: Icono de la app (el logo de BeatWave)
+        run: |
+          pip install pillow
+          python tools/make_icons.py
+      - name: Sincronizar
+        run: npx cap sync android
+      - name: Versión de la app (cada compilación sube el número)
+        run: |
+          perl -0pi -e 's/(versionCode\s*=?\s*)\d+/${1}${{ github.run_number }}/; s/(versionName\s*=?\s*)"[^"]*"/${1}"1.0.0"/' android/app/build.gradle
+          grep -n -E "versionCode|versionName" android/app/build.gradle
+          grep -n -E "minSdkVersion|targetSdkVersion|compileSdkVersion" android/variables.gradle || true
+      - name: Compilar APK de pruebas
+        run: ./gradlew assembleDebug
+        working-directory: android
+      - name: Comprobar que el APK lleva el icono de BeatWave
+        run: |
+          ls -la android/app/src/main/res/mipmap-xxxhdpi/
+          unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -i -E "ic_launcher|splash" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeatWave-icono
+          path: android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+      - name: Poner nombre al APK de pruebas
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk BeatWave-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeatWave-debug-apk
+          path: BeatWave-debug.apk
+      # ---- APK de publicación (para Uptodown). Si falla algo aquí, el APK de pruebas de arriba sigue funcionando. ----
+      - name: Compilar APK de publicación (sin firmar)
+        continue-on-error: true
+        run: ./gradlew assembleRelease
+        working-directory: android
+      - name: Firmar APK de publicación
+        continue-on-error: true
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KS_ALIAS: ${{ secrets.KS_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          set -e
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          SRC=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          ls -la android/app/build/outputs/apk/release/
+          "$BT/zipalign" -p -f 4 "$SRC" aligned.apk
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > release.jks
+            A="$KS_ALIAS"; P="$KS_PASS"; K="$KEY_PASS"
+          else
+            echo "::warning::No hay clave de publicación en Secrets: se firma con una clave TEMPORAL (sirve para probar, NO para publicar)."
+            keytool -genkeypair -keystore release.jks -alias temporal -keyalg RSA -keysize 2048 -validity 10000 -storepass temporal123 -keypass temporal123 -dname "CN=BeatWave temporal"
+            A=temporal; P=temporal123; K=temporal123
+          fi
+          "$BT/apksigner" sign --ks release.jks --ks-key-alias "$A" --ks-pass "pass:$P" --key-pass "pass:$K" --out BeatWave-1.0.0.apk aligned.apk
+          "$BT/apksigner" verify --print-certs BeatWave-1.0.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeatWave-APK-para-Uptodown
+          path: BeatWave-1.0.0.apk
+          if-no-files-found: warn

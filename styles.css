@@ -491,7 +491,7 @@ button,.btn{font-weight:700;font-style:normal;letter-spacing:.05em}.colSw,.st,.m
 #select.active{animation:sUp .5s cubic-bezier(.2,.8,.2,1) both}
 #result.active{animation:sZoom .6s cubic-bezier(.2,.8,.2,1) both}
 #how.active{animation:sRight .5s cubic-bezier(.2,.8,.2,1) both}
-/* ===== Tarjetas de canciones estilo osu ===== */
+/* ===== Tarjetas de canciones ===== */
 #list li{border:0!important;border-radius:16px 6px 6px 16px;margin-bottom:8px;background-color:color-mix(in srgb,var(--c,var(--accent)) 16%,#14141a);
   clip-path:inset(0 round 16px);padding-right:28px;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
 #list li b{font-size:1.05rem;font-weight:800;letter-spacing:.03em}
@@ -672,7 +672,7 @@ button:not(.mb),label.btn,select,input,textarea{font-family:var(--f2)}
 #result>.row button,#result>.row .play.sm{border-radius:0!important;clip-path:var(--cut2);box-shadow:none!important;border:0}
 #result>.row [data-go="select"]{background:rgba(255,255,255,.1)!important}
 
-/* ===== v1.7: menú y modificadores estilo osu!, a nuestra manera ===== */
+/* ===== v1.7: menú y modificadores ===== */
 #btnPlay.logo{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='xMidYMid slice'><polygon points='0,100 28,40 52,100' fill='%23fff' fill-opacity='0.1'/><polygon points='40,100 66,50 90,100' fill='%23fff' fill-opacity='0.07'/><polygon points='60,0 84,40 36,40' fill='%23fff' fill-opacity='0.09'/><polygon points='0,0 20,34 -4,34' fill='%23fff' fill-opacity='0.08'/><polygon points='80,62 100,100 62,100' fill='%23fff' fill-opacity='0.12'/><polygon points='14,66 34,100 -6,100' fill='%23fff' fill-opacity='0.06'/><polygon points='70,22 92,60 48,60' fill='%23fff' fill-opacity='0.07'/></svg>") center/cover no-repeat,radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--accent2) 60%,transparent) 0%,color-mix(in srgb,var(--accent) 55%,#0a0a14) 55%,#0a0a14 100%)!important}
 .mb{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'><polygon points='120,0 160,40 80,40' fill='%23fff' fill-opacity='.07'/><polygon points='180,0 200,30 160,30' fill='%23fff' fill-opacity='.06'/></svg>") right/cover no-repeat,linear-gradient(90deg,color-mix(in srgb,var(--accent2) 55%,#2a1f5a),color-mix(in srgb,var(--accent2) 80%,#4a2fb0) 70%,color-mix(in srgb,var(--accent) 55%,#6a3cf0))}
 .mb .mt{display:flex;flex-direction:column;line-height:1.05}.mb .mt small{font:400 .72rem var(--f2);font-style:normal;opacity:.8;margin-top:3px;letter-spacing:.02em}

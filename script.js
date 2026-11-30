@@ -43,7 +43,7 @@ const WIN = { perf: .06, great: .12, good: .18 };
 const DIFF = [{ lv: 0, s: 3, gap: .5, ln: 3, fl: 6, sl: 1, ch: 0, st: 99, sg: .5 }, { lv: 1, s: 2.2, gap: .34, ln: 3, fl: 4, sl: 1, ch: 6, st: 3, sg: .2 }, { lv: 2, s: 0, gap: .2, ln: 2, fl: 3, sl: 1, ch: 4.5, st: 2.4, sg: .15 }, { lv: 3, s: 0, gap: .15, ln: 2, fl: 3, sl: 1, ch: 3.8, st: 1.8, sg: .11 }];
 const isLT = () => S.skin === 4 && !S.skinC;
 function applySkin() { const k = S.skinC || SKINS[S.skin] || SKINS[0]; COL[0] = COL[2] = k[0]; COL[1] = k[1]; if (S.cb) { COL[0] = COL[2] = '#56B4E9'; COL[1] = '#F0A30A'; } }
-const FH = { el: null, raf: 0, n: 0, g: 0, mx: 0, t0: 0, last: 0 }; // contador de FPS (Ajustes → Gráficos), apagado por defecto
+const FH = { el: null, raf: 0, n: 0, g: 0, mx: 0, t0: 0, last: 0, tl: 0 }; // contador de FPS (Ajustes → Gráficos), apagado por defecto
 function fpsHud() {
   const on = !!S.showFps;
   if (on && !FH.el) { FH.el = document.createElement('div'); FH.el.id = 'fpsHud'; document.body.append(FH.el); }
@@ -51,7 +51,7 @@ function fpsHud() {
   if (on && !FH.raf) {
     FH.t0 = FH.last = performance.now(); FH.n = FH.g = FH.mx = 0;
     const f = t => { FH.raf = requestAnimationFrame(f); FH.n++; FH.mx = Math.max(FH.mx, t - FH.last); FH.last = t;
-      if (t - FH.t0 >= 500) { const s = (t - FH.t0) / 1000; FH.el.textContent = Math.round(FH.n / s) + ' FPS' + (G && !G.paused ? ' · juego ' + Math.round(FH.g / s) : '') + ' · pico ' + Math.round(FH.mx) + ' ms'; FH.t0 = t; FH.n = FH.g = FH.mx = 0; } };
+      if (t - FH.t0 >= 500) { const s = (t - FH.t0) / 1000; FH.el.textContent = Math.round(FH.n / s) + ' FPS' + (G && !G.paused ? ' · juego ' + Math.round(FH.g / s) : '') + ' · pico ' + Math.round(FH.mx) + ' ms' + (FH.tl ? ' · toque ' + Math.round(FH.tl) + ' ms' : ''); FH.t0 = t; FH.n = FH.g = FH.mx = 0; } };
     FH.raf = requestAnimationFrame(f);
   }
   if (!on && FH.raf) { cancelAnimationFrame(FH.raf); FH.raf = 0; }
@@ -97,7 +97,8 @@ let WELCOME = true, OUT, MUS, TUT = null, LTm = 0, ctx, songs = [], sel = null, 
 const fade = $('#fade'); let goT = 0;
 const applyVol = () => { if (OUT) { OUT.gain.value = S.vm * 1.8; MUS.gain.value = S.vmu; } };
 const idle = () => $('#menu').classList.contains('active') || $('#select').classList.contains('active');
-const go = id => { if (SELM && id !== 'select') setSelMode(false); fade.classList.add('on'); clearTimeout(goT); goT = setTimeout(() => { $$('.screen').forEach(e => e.classList.toggle('active', e.id === id)); if (id === 'select' || id === 'menu') { preview(sel); muffle(false); } if (id === 'menu') { setMenu(false); if (!menuRaf) menuRaf = requestAnimationFrame(menuFrame); } fade.classList.remove('on'); }, 170); };
+function btCheck() { try { const L = ctx && ctx.outputLatency; if (!S.btTip && L > .12) { S.btTip = true; lsSet('bwsettings', JSON.stringify(S)); msg(`Tu audio llega con ${Math.round(L * 1000)} ms de retraso (¿audífonos bluetooth?). Calíbralo en Ajustes → Jugabilidad.`); } } catch (e) {} }
+const go = id => { if (id === 'select') setTimeout(btCheck, 1500); if (SELM && id !== 'select') setSelMode(false); fade.classList.add('on'); clearTimeout(goT); goT = setTimeout(() => { $$('.screen').forEach(e => e.classList.toggle('active', e.id === id)); if (id === 'select' || id === 'menu') { preview(sel); muffle(false); } if (id === 'menu') { setMenu(false); if (!menuRaf) menuRaf = requestAnimationFrame(menuFrame); } fade.classList.remove('on'); }, 170); };
 $$('[data-go]').forEach(b => b.onclick = () => { if (G) stop(); go(b.dataset.go); });
 
 /* ---------- Audio ---------- */
@@ -1329,9 +1330,11 @@ function nearest(l, n, fn) {
   return best && { o: best, d: bd, e: best.t - n };
 }
 function flickHit(l, dir) { const r = nearest(l, now(), o => o.type === 'flick' && (!dir || o.dir === dir)); if (r) { r.o.state = 1; recHit(r.o, r.e); judge(r.d, 'flick', l, r.e); G.fx[G.fx.length - 1].dir = r.o.dir; } }
-// Si el hilo estaba ocupado, se descuenta lo que tardó en atender el toque (hora real del evento).
+// Retraso entre el toque real y el momento en que el juego lo atiende. Solo se descuenta si es creíble: si el reloj del evento no coincide con el de la página (retraso constante enorme), se ignora.
+const INL = [];
+function touchLag(ts) { const lag = Math.max(0, performance.now() - ts); INL.push(lag); if (INL.length > 9) INL.shift(); const med = INL.slice().sort((a, b) => a - b)[INL.length >> 1]; return med > 45 ? 0 : Math.min(.06, lag / 1000); }
 function down(id, l, x, flick, ts) {
-  if (!G || G.paused || G.rp) return; const n = now() - (ts ? Math.min(.12, Math.max(0, (performance.now() - ts) / 1000)) * G.rate : 0); G.flash[l] = 1; const p = { lane: l, from: l, t: n, x0: x, x, note: null }; G.pt.set(id, p);
+  if (!G || G.paused || G.rp) return; const n = now() - (ts ? touchLag(ts) * G.rate : 0); G.flash[l] = 1; const p = { lane: l, from: l, t: n, x0: x, x, note: null }; G.pt.set(id, p);
   if (flick) return flickHit(l);
   const r = nearest(l, n, o => o.type !== 'flick'); if (!r) return;
   recHit(r.o, r.e); judge(r.d, r.o.type, l, r.e); if (r.o.type === 'tap') r.o.state = 1; else { r.o.state = 2; p.note = r.o; }
@@ -1342,7 +1345,7 @@ function up(id) {
 }
 function endHold(o, p, n) { if (!G) return; const ok = n >= o.t + o.d - .25 && (o.type !== 'slide' || o.on / ((o.on + o.off) || 1) >= .5); o.state = 1; p.note = null; if (ok) { G.score += 30 * G.mult; sfx(700); } else { if (G.rec && G.rec[o.ix]) G.rec[o.ix][1] = 1; miss(); } }
 function recHit(o, e) { if (G && !G.rp && G.rec) G.rec[o.ix] = [Math.round(e * 1000), 0]; }
-cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); down(e.pointerId, laneOf(e.clientX, e.clientY), cxOf(e.clientX, e.clientY), false, e.timeStamp); });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); down(e.pointerId, laneOf(e.clientX, e.clientY), cxOf(e.clientX, e.clientY), false, e.timeStamp); if (S.showFps) { const t1 = e.timeStamp; requestAnimationFrame(t => { const v = t - t1; if (v >= 0 && v < 500) FH.tl = FH.tl ? FH.tl * .7 + v * .3 : v; }); } });
 cv.addEventListener('pointermove', e => {
   const p = G && G.pt.get(e.pointerId); if (!p) return; p.x = cxOf(e.clientX, e.clientY); p.lane = laneOf(e.clientX, e.clientY);
   const dx = p.x - p.x0; if (!p.flick && !p.note && Math.abs(dx) > 14) { p.flick = true; p.fdir = dx > 0 ? 1 : -1; flickHit(p.from, p.fdir); }
@@ -2195,7 +2198,7 @@ async function runDiag() {
   line(`WebView/Chrome: ${ch || '?'} · núcleos: ${navigator.hardwareConcurrency || '?'} · RAM: ${navigator.deviceMemory || '?'} GB`);
   line(`Pantalla: ${innerWidth}×${innerHeight} · ratio ${devicePixelRatio} · modo: ${NATIVE ? 'app' : 'web'} · ahorro: ${LOW ? 'sí' : 'no'}`);
   { const ds = []; for (let i = 0; i < 40; i++) ds.push(await new Promise(r => { const a = performance.now(); requestAnimationFrame(t => r(t - a)); })); ds.sort((a, b) => a - b); const med = ds[20]; line(`Frecuencia de pantalla detectada: ~${Math.round(1000 / med)} Hz`); }
-  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v49`);
+  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v50`);
   line(`Ajuste de rendimiento: ${['Auto','Ahorro','Completo','Mínimo'][S.perf|0]} · clases: ${document.documentElement.className || '(ninguna)'} · autoLite: ${!!S.autoLite}`);
   const frames = (ms, draw) => new Promise(r => { let c = 0, t0 = 0, last = 0, mx = 0; const f = t => { if (!t0) { t0 = last = t; } c++; mx = Math.max(mx, t - last); last = t; if (draw) draw(c); if (t - t0 < ms) requestAnimationFrame(f); else r({ fps: (c - 1) * 1000 / (t - t0), mx }); }; requestAnimationFrame(f); });
   const fmt = r => `${r.fps.toFixed(0)} FPS (peor fotograma ${r.mx.toFixed(0)} ms)`;

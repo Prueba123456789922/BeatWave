@@ -19,7 +19,7 @@ jobs:
           java-version: 21
       - name: Instalar Capacitor
         run: |
-          npm install @capacitor/core @capacitor/app @capacitor/android @capacitor/local-notifications @capacitor-community/admob
+          npm install @capacitor/core @capacitor/app @capacitor/android @capacitor/local-notifications
           npm install -D @capacitor/cli esbuild
       - name: Preparar la carpeta web
         run: node tools/copy-www.js
@@ -39,8 +39,6 @@ jobs:
       - name: Comprobar que el APK lleva el icono de BeatWave
         run: |
           ls -la android/app/src/main/res/mipmap-xxxhdpi/
-          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 2>/dev/null | tail -1)
-          if [ -n "$AAPT" ]; then $AAPT dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -E "application-icon|launchable-activity" || true; fi
           unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -i -E "ic_launcher|splash" || true
       - uses: actions/upload-artifact@v4
         with:

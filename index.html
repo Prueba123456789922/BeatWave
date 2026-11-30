@@ -50,6 +50,7 @@
       </div>
     </nav>
   </main>
+  <button id="btnDonate" class="donatePill" type="button" aria-label="Apoyar BeatWave"><span>♥</span> Apoyar BeatWave</button>
   <footer id="mBot">
     <div id="nowInfo"><div id="nowThumb" class="th"></div><div class="tx"><b id="nowPlaying">Sin canción</b><small id="nowArtist"></small></div></div>
     <div id="mMeta"><span>BeatWave · V: 1.0.0</span><span id="fpsB" class="fps"><b>60</b> fps</span><span id="msB" class="ms">16.7ms</span></div>
@@ -171,6 +172,11 @@
     <button id="resReplay" style="display:none">Ver repetición</button>
     <button data-go="select">Continuar</button>
   </div>
+</section>
+
+<section id="donate" class="screen">
+  <header class="pgH"><button id="donBack" class="pgBack" aria-label="Atrás"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><div class="pgT"><h2>Apoyar BeatWave</h2></div></header>
+  <div id="donBody"></div>
 </section>
 
 <section id="rank" class="screen">
@@ -371,6 +377,7 @@
   </div>
 
   <button data-cat="play" id="btnTutS">Repetir tutorial</button>
+  <button data-cat="data" id="setDonate" type="button" class="donSet">♥ Apoyar BeatWave (donaciones)</button>
   <div data-cat="data" class="settingBlock">
     <span class="blockTitle">Copia de seguridad</span>
     <p class="setNote">Guarda tus récords, favoritas, listas, nivel y ajustes en un archivo y cárgalo en otro celular. No incluye las canciones.</p>
@@ -405,7 +412,7 @@
   <p>¿Quieres seguir desde donde ibas?</p>
   <div class="reviveBal"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg><b class="coinN">0</b><span>monedas</span></div>
   <button id="revCoin" type="button" class="revMain">Revivir · <span id="revCost">10</span> monedas</button>
-  <button id="revAd" type="button">Ver un anuncio y revivir gratis</button>
+  <button id="revMore" type="button" class="soon" disabled>Más formas de revivir <em>En desarrollo</em></button>
   <button id="revNo" type="button" class="alt">Terminar la canción</button>
   <small id="revLeft"></small>
 </div></div>

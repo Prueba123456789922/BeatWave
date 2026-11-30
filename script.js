@@ -56,8 +56,24 @@ function fpsHud() {
   }
   if (!on && FH.raf) { cancelAnimationFrame(FH.raf); FH.raf = 0; }
 }
+/* ===== CONFIGURACIÓN DEL DUEÑO — lo que hay que cambiar cuando el juego se haga "en serio" =====
+   DONATE.ready  : false = la pantalla de donaciones muestra "EN DESARROLLO". Poner true cuando completes tus datos de abajo.
+   DONATE.methods: rellena los campos vacíos ('') con tus datos reales (banco, cuenta/tarjeta para RECIBIR, titular, enlace de PayPal, etc.). */
+const DONATE = {
+  ready: false,
+  title: 'Apoya BeatWave',
+  text: 'BeatWave es un proyecto independiente. Si te gusta, tu apoyo ayuda a seguir mejorándolo y a mantenerlo.',
+  note: 'Las donaciones son voluntarias. BeatWave NO pide ni guarda datos de tu tarjeta dentro del juego: los pagos se hacen siempre en la app de tu banco o en la página oficial del servicio.',
+  methods: [
+    { label: 'Tarjeta de débito / crédito', note: 'Pago seguro en línea (pendiente: conectar un servicio como PayPal, Stripe o Ko-fi).', link: '', cta: 'Donar con tarjeta', fields: [] },
+    { label: 'PayPal', note: 'Enlace de PayPal.me del proyecto.', link: '', cta: 'Abrir PayPal', fields: [] },
+    { label: 'Transferencia bancaria / depósito', note: 'Datos de la cuenta o tarjeta para recibir donaciones.', link: '', fields: [['Banco', ''], ['Tipo de cuenta', ''], ['Número de cuenta o tarjeta', ''], ['Titular', ''], ['Cédula / RNC', ''], ['Correo de contacto', '']] },
+    { label: 'Otras formas (Ko-fi, Patreon, criptomonedas…)', note: 'Añade aquí lo que quieras ofrecer.', link: '', cta: 'Abrir', fields: [] }
+  ]
+};
+const NB = () => window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.BWNative; // plugin nativo de la app (MainActivity.java)
 let LASTHZ = 0; // frecuencia de pantalla que le pedimos a Android (60 por defecto: es la más estable)
-function applyHz() { const hz = S.refreshHz || 60; if (hz === LASTHZ || !(window.BWNative && window.BWNative.setRefresh)) return; LASTHZ = hz; try { window.BWNative.setRefresh(hz); } catch (e) {} }
+function applyHz() { const hz = S.refreshHz || 60, nb = NB(); if (hz === LASTHZ || !nb) return; LASTHZ = hz; try { nb.setRefresh({ hz }); } catch (e) {} }
 const lite2 = () => S.perf === 1 || S.perf === 3 || (S.perf !== 2 && !!S.autoLite);
 const minTier = () => S.perf === 3 || (S.perf === 0 && !!S.autoMin); // «Mínimo»: para equipos muy lentos
 if (NATIVE && (S.perfInit || 0) < 3) { S.perfInit = 3; if (S.perf === 2 || !S.perf) { S.perf = 0; S.autoLite = true; } try { localStorage.setItem('bwsettings', JSON.stringify(S)); } catch (e) {} }
@@ -81,7 +97,7 @@ let WELCOME = true, OUT, MUS, TUT = null, LTm = 0, ctx, songs = [], sel = null, 
 const fade = $('#fade'); let goT = 0;
 const applyVol = () => { if (OUT) { OUT.gain.value = S.vm * 1.8; MUS.gain.value = S.vmu; } };
 const idle = () => $('#menu').classList.contains('active') || $('#select').classList.contains('active');
-const go = id => { if (SELM && id !== 'select') setSelMode(false); try { Ads.banner(id !== 'game' && id !== 'welcome'); } catch (e) {} fade.classList.add('on'); clearTimeout(goT); goT = setTimeout(() => { $$('.screen').forEach(e => e.classList.toggle('active', e.id === id)); if (id === 'select' || id === 'menu') { preview(sel); muffle(false); } if (id === 'menu') { setMenu(false); if (!menuRaf) menuRaf = requestAnimationFrame(menuFrame); } fade.classList.remove('on'); }, 170); };
+const go = id => { if (SELM && id !== 'select') setSelMode(false); fade.classList.add('on'); clearTimeout(goT); goT = setTimeout(() => { $$('.screen').forEach(e => e.classList.toggle('active', e.id === id)); if (id === 'select' || id === 'menu') { preview(sel); muffle(false); } if (id === 'menu') { setMenu(false); if (!menuRaf) menuRaf = requestAnimationFrame(menuFrame); } fade.classList.remove('on'); }, 170); };
 $$('[data-go]').forEach(b => b.onclick = () => { if (G) stop(); go(b.dataset.go); });
 
 /* ---------- Audio ---------- */
@@ -790,6 +806,48 @@ $('#oClose').onclick = () => $('#optModal').classList.remove('open');
 
 /* ---------- EXPORTAR ---------- */
 let EXP = null;
+// Guarda un archivo. En la app Android lo manda al plugin nativo (Descargas/BeatWave o Imágenes/BeatWave) y, si share = true, abre la lista de aplicaciones.
+// En el navegador usa la descarga normal. Devuelve true si todo salió bien.
+async function saveBlob(blob, name, o) {
+  o = o || {}; name = String(name).replace(/[\\/:*?"<>|]/g, '_');
+  const nb = NB();
+  if (!nb) {
+    if (NATIVE) { msg('Esta versión de la app no puede guardar archivos. Actualiza MainActivity.java y vuelve a compilar.'); return false; }
+    const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); msg('Archivo descargado'); return true;
+  }
+  try {
+    const { id } = await nb.saveStart({ name, mime: o.mime || blob.type || 'application/octet-stream' });
+    for (let p = 0; p < blob.size; p += 786432) { // trozos de 768 KB
+      const u8 = new Uint8Array(await blob.slice(p, p + 786432).arrayBuffer()); let s = '';
+      for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
+      await nb.saveChunk({ id, data: btoa(s) });
+    }
+    const r = await nb.saveEnd({ id, share: !!o.share, text: o.text || '' });
+    msg(o.share ? 'Elige dónde compartirlo · copia en ' + r.where : 'Guardado en ' + r.where); return true;
+  } catch (e) { msg('No se pudo guardar: ' + ((e && e.message) || e)); return false; }
+}
+function copyText(t) {
+  const fb = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select(); try { document.execCommand('copy'); msg('Copiado'); } catch (e) { msg('No pude copiar'); } ta.remove(); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(() => msg('Copiado'), fb); return; } } catch (e) {}
+  fb();
+}
+let DON_FROM = 'menu';
+function renderDonate() {
+  const b = $('#donBody'); b.textContent = '';
+  const hero = el('div', 'donHero'); const hh = el('div', 'donHeart'); hh.textContent = '♥'; const t = el('h3'); t.textContent = DONATE.title; const p = el('p'); p.textContent = DONATE.text; hero.append(hh, t, p);
+  if (!DONATE.ready) { const s = el('span', 'soon'); s.textContent = 'EN DESARROLLO'; hero.append(s); }
+  b.append(hero);
+  DONATE.methods.forEach(m => {
+    const c = el('div', 'donCard'), top = el('div', 'donTop'), nm = el('b'); nm.textContent = m.label; top.append(nm);
+    const filled = !!m.link || (m.fields || []).some(f => f[1]); if (!(filled && DONATE.ready)) { const s = el('span', 'soon'); s.textContent = 'Por configurar'; top.append(s); }
+    const sm = el('small'); sm.textContent = m.note || ''; c.append(top, sm);
+    (m.fields || []).forEach(f => { const r = el('div', 'donRow'), a = el('span'), v = el('b'); a.textContent = f[0]; v.textContent = f[1] || '—'; r.append(a, v); if (f[1] && DONATE.ready) { const cp = el('button'); cp.type = 'button'; cp.textContent = 'Copiar'; cp.onclick = () => copyText(f[1]); r.append(cp); } c.append(r); });
+    if (m.link && DONATE.ready) { const g = el('button', 'donGo'); g.type = 'button'; g.textContent = m.cta || 'Abrir'; g.onclick = () => { location.href = m.link; }; c.append(g); }
+    b.append(c);
+  });
+  const n = el('p', 'donNote'); n.textContent = DONATE.note; b.append(n);
+}
+function openDonate() { const cur = (document.querySelector('.screen.active') || {}).id; DON_FROM = cur && cur !== 'donate' && cur !== 'game' ? cur : 'menu'; $('#settings').classList.remove('open'); renderDonate(); go('donate'); }
 function openExport(song, notes, bpm) { EXP = { song, notes, bpm }; $('#exportModal').classList.add('open'); }
 $('#oExp').onclick = async () => { $('#optModal').classList.remove('open'); try { await ensureBuf(sel); } catch (e) { return msg('No pude abrir el audio.'); } openExport(sel, sel.map.notes || buildMap(sel.map, {}, false), sel.map.bpm); };
 $('#eCancel').onclick = () => $('#exportModal').classList.remove('open');
@@ -798,16 +856,14 @@ $('#eAudio').onclick = () => {
   $('#exportModal').classList.remove('open');
   try {
     const blob = bufToWav(EXP.song.buf);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${EXP.song.artist} - ${EXP.song.title}.wav`.replace(/[\\/:*?"<>|]/g, '_'); a.click();
-    msg('Música exportada');
+    saveBlob(blob, `${EXP.song.artist} - ${EXP.song.title}.wav`, { mime: 'audio/wav' });
   } catch (e) { msg('No se pudo exportar la música'); }
 };
 $('#eMapJson').onclick = () => {
   $('#exportModal').classList.remove('open');
   const title = EXP.song.title || 'Sin título', artist = EXP.song.artist || 'Desconocido';
   const map = { format: 'beatwave-1', title, artist, bpm: EXP.bpm, beat0: EXP.song.map.beat0, offset: 0, duration: +EXP.song.buf.duration.toFixed(2), exportedAt: new Date().toISOString(), notes: EXP.notes };
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(map, null, 1)], { type: 'application/octet-stream' })); a.download = `${artist} - ${title}.json`.replace(/[\\/:*?"<>|]/g, '_'); a.click();
-  msg('Mapa exportado');
+  saveBlob(new Blob([JSON.stringify(map, null, 1)], { type: 'application/json' }), `${artist} - ${title}.json`, { mime: 'application/json' });
 };
 $('#eVideo').onclick = async () => {
   $('#exportModal').classList.remove('open');
@@ -841,8 +897,7 @@ $('#eVideo').onclick = async () => {
     rec.onstop = () => {
       try { MUS.disconnect(dest); } catch (e) {}
       const blob = new Blob(chunks, { type: 'video/webm' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${song.artist} - ${song.title} (clip).webm`.replace(/[\\/:*?"<>|]/g, '_'); a.click();
-      msg('Video exportado');
+      saveBlob(blob, `${song.artist} - ${song.title} (clip).webm`, { mime: 'video/webm' });
     };
   } catch (e) { msg('No se pudo exportar el video'); }
 };
@@ -1681,6 +1736,7 @@ let RK = { song: null };
 const rkMove = d => { const l = vis(); if (!l.length) return; const i = Math.max(0, l.indexOf(RK.song)); RK.song = l[(i + d + l.length) % l.length]; renderRank(); };
 $('#rkPrev').onclick = () => rkMove(-1); $('#rkNext').onclick = () => rkMove(1);
 $('#rkBack').onclick = () => go('select');
+$('#donBack').onclick = () => go(DON_FROM || 'menu'); $('#btnDonate').onclick = openDonate; $('#setDonate').onclick = openDonate;
 function openRank(s) { RK.song = s || sel || vis()[0]; if (!RK.song) return msg('Importa o elige una canción primero.'); go('rank'); renderRank(); }
 $('#btnRank').onclick = () => openRank(sel); $('#btnTrophy').onclick = () => openRank(sel);
 $('#resRank').onclick = () => openRank(G && G.song ? G.song : sel);
@@ -2046,6 +2102,7 @@ function backAction() {
   if (id === 'game') { try { pause(); } catch (e) {} return; }
   if (id === 'menu') { if (typeof menuS !== 'undefined' && menuS > 0) { setMenu(0); return; } $('#mExit').click(); return; }
   if (id === 'rank' || id === 'ach') { go('select'); return; }
+  if (id === 'donate') { go(DON_FROM || 'menu'); return; }
   if (id && id !== 'welcome' && id !== 'loading') go('menu');
 }
 { const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; if (A && A.addListener) A.addListener('backButton', backAction); }
@@ -2071,18 +2128,15 @@ async function shareResult() {
   if (g.mult !== 1 && g.modsTxt) { x.font = `600 32px ${FONT}`; x.fillStyle = acc1; x.fillText(roundedText(x, g.modsTxt + ' · ×' + g.mult.toFixed(2), 900), W2 / 2, 1160); }
   x.font = `800 46px ${FONT1}`; x.fillStyle = acc1; x.fillText('BeatWave', W2 / 2, 1280);
   cv2.toBlob(async b => { if (!b) return msg('No pude crear la imagen.'); const f = new File([b], 'beatwave-resultado.png', { type: 'image/png' });
-    if (window.BWNative && window.BWNative.shareImage) { // app Android: guarda la imagen y abre la lista de aplicaciones para compartir
-      try { const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
-        const out = window.BWNative.shareImage(String(url).split(',')[1], `${(g.score | 0).toLocaleString()} puntos en «${g.song.title}» con BeatWave`);
-        if (out !== 'ok') msg('No pude compartir: ' + out); } catch (e) { msg('No pude compartir la imagen.'); }
-      return; }
+    const txt = `${(g.score | 0).toLocaleString()} puntos en «${g.song.title}» con BeatWave`;
+    if (NATIVE) { await saveBlob(b, 'beatwave-resultado-' + Date.now() + '.png', { share: true, text: txt, mime: 'image/png' }); return; } // app Android: guarda y abre la lista de aplicaciones
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: `${(g.score | 0).toLocaleString()} puntos en «${g.song.title}» con BeatWave` }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); msg('Imagen guardada'); }, 'image/png');
+    const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); msg('Imagen descargada'); }, 'image/png');
 }
 $('#resShare').onclick = shareResult;
 $('#btnBkExp').onclick = () => {
   const d = collectProgress(); d.name = localStorage.getItem('bwname') || ''; d.app = 'BeatWave'; d.at = Date.now();
-  const b = new Blob([JSON.stringify(d)], { type: 'application/json' }), u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = 'beatwave-copia-' + today() + '.json'; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); msg('Copia guardada');
+  saveBlob(new Blob([JSON.stringify(d)], { type: 'application/json' }), 'beatwave-copia-' + today() + '.json', { mime: 'application/json' });
 };
 $('#bkIn').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -2141,7 +2195,7 @@ async function runDiag() {
   line(`WebView/Chrome: ${ch || '?'} · núcleos: ${navigator.hardwareConcurrency || '?'} · RAM: ${navigator.deviceMemory || '?'} GB`);
   line(`Pantalla: ${innerWidth}×${innerHeight} · ratio ${devicePixelRatio} · modo: ${NATIVE ? 'app' : 'web'} · ahorro: ${LOW ? 'sí' : 'no'}`);
   { const ds = []; for (let i = 0; i < 40; i++) ds.push(await new Promise(r => { const a = performance.now(); requestAnimationFrame(t => r(t - a)); })); ds.sort((a, b) => a - b); const med = ds[20]; line(`Frecuencia de pantalla detectada: ~${Math.round(1000 / med)} Hz`); }
-  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v46`);
+  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v49`);
   line(`Ajuste de rendimiento: ${['Auto','Ahorro','Completo','Mínimo'][S.perf|0]} · clases: ${document.documentElement.className || '(ninguna)'} · autoLite: ${!!S.autoLite}`);
   const frames = (ms, draw) => new Promise(r => { let c = 0, t0 = 0, last = 0, mx = 0; const f = t => { if (!t0) { t0 = last = t; } c++; mx = Math.max(mx, t - last); last = t; if (draw) draw(c); if (t - t0 < ms) requestAnimationFrame(f); else r({ fps: (c - 1) * 1000 / (t - t0), mx }); }; requestAnimationFrame(f); });
   const fmt = r => `${r.fps.toFixed(0)} FPS (peor fotograma ${r.mx.toFixed(0)} ms)`;
@@ -2154,8 +2208,7 @@ async function runDiag() {
     for (const sel of ['#menuBg', '#mBar', '#orbPos', '#mMenu', '#mBot', '#menu', '#settings']) { const e = document.querySelector(sel); if (!e) continue; const old = e.style.visibility; e.style.visibility = 'hidden'; await new Promise(r => setTimeout(r, 250)); const r = await frames(1000); e.style.visibility = old; line(`• sin ${sel}: ${r.fps.toFixed(0)} FPS`); }
     line(''); }
   H0.add('dq'); line('• Pantalla vacía con la interfaz apagada: ' + fmt(await frames(1500)));
-  { const hadAd = Ads.on; line(`• Anuncio (banner) en pantalla durante la prueba: ${Ads.available() ? (hadAd ? 'SÍ' : 'no') : 'no hay (no es la app)'}`);
-    if (Ads.available() && hadAd) { await Ads.banner(false); await new Promise(r => setTimeout(r, 900)); line('• Pantalla vacía SIN el anuncio: ' + fmt(await frames(1500))); await Ads.banner(true); } }
+
   line('• 200 rectángulos: ' + fmt(await frames(1500, () => { g.clearRect(0, 0, W, H); for (let i = 0; i < 200; i++) { g.fillStyle = i % 2 ? '#00E5FF' : '#B388FF'; g.fillRect((i * 37) % W, (i * 61) % H, 40, 40); } })));
   line('• 120 notas con degradado: ' + fmt(await frames(1500, () => { g.clearRect(0, 0, W, H); for (let i = 0; i < 120; i++) { const x = (i * 53) % W, y = (i * 97) % H, gr = g.createLinearGradient(x, y, x, y + 40); gr.addColorStop(0, '#FF7BB0'); gr.addColorStop(1, '#FF3D7F'); g.fillStyle = gr; g.beginPath(); if (g.roundRect) g.roundRect(x, y, 56, 40, 10); else g.rect(x, y, 56, 40); g.fill(); } })));
   line('• 40 formas con brillo (sombra): ' + fmt(await frames(1500, () => { g.clearRect(0, 0, W, H); g.shadowColor = '#00E5FF'; g.shadowBlur = 14; g.fillStyle = '#00E5FF'; for (let i = 0; i < 40; i++) g.fillRect((i * 71) % W, (i * 113) % H, 50, 30); g.shadowBlur = 0; })));
@@ -2208,43 +2261,19 @@ function awardCoins(g, a) { // más dificultad y más modificadores = más moned
   setCoins(getCoins() + n); return n;
 }
 
-/* ===== Anuncios (AdMob en el APK; en la web solo un anuncio de prueba) ===== */
-const ADS = { testing: true, banner: 'ca-app-pub-3940256099942544/6300978111', rewarded: 'ca-app-pub-3940256099942544/5224354917' };
-// Los IDs reales se leen de ads.config.json (ahí pones los de TU cuenta de AdMob). Si faltan, se usan los de prueba de Google.
-const ADS_READY = fetch('ads.config.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { for (const k of ['banner', 'rewarded']) if (j[k]) ADS[k] = j[k]; if (typeof j.testing === 'boolean') ADS.testing = j.testing; } }).catch(() => {});
-const isTestId = x => String(x).includes('3940256099942544'), testFor = x => ADS.testing || isTestId(x);
-const AdP = () => window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.AdMob;
-const setAdH = h => document.documentElement.style.setProperty('--adh', (h || 0) + 'px');
-const Ads = {
-  ready: false, on: false,
-  available() { return !!AdP(); }, // solo en la app Android (en la web no hay anuncios)
-  async init() { const A = AdP(); if (!A || this.ready) return; await ADS_READY; try { await A.initialize({ initializeForTesting: ADS.testing }); this.ready = true; A.addListener('bannerAdSizeChanged', i => setAdH(i && i.height)); } catch (e) {} },
-  async banner() { /* banner desactivado: solo hay anuncios con recompensa (revivir y monedas) */ },
-  async rewarded() { // anuncio que el jugador elige ver: devuelve true si se ganó la recompensa
-    const A = AdP(); if (!A) return false; await this.init();
-    let got = false; const h = await A.addListener('onRewardedVideoAdReward', () => { got = true; });
-    try { await A.prepareRewardVideoAd({ adId: ADS.rewarded, isTesting: testFor(ADS.rewarded) }); const r = await A.showRewardVideoAd(); got = got || !!(r && (r.amount || r.type)); } catch (e) { msg('No hay anuncios disponibles ahora. Inténtalo más tarde.'); }
-    try { h && h.remove(); } catch (e) {} return got;
-  }
-};
 /* ===== Revivir al quedarte sin vida ===== */
 function reviveOffer() {
   if (!G || G.rp || G.prac || (G.revives | 0) >= REV_MAX) return false;
   const cost = REV_COST[G.diff | 0] * ((G.revives | 0) + 1); G.revCost = cost;
   pause(); $('#pauseMenu').classList.remove('open');
-  $('#revCost').textContent = cost; $('#revCoin').disabled = getCoins() < cost; $('#revAd').style.display = Ads.available() ? '' : 'none';
+  $('#revCost').textContent = cost; $('#revCoin').disabled = getCoins() < cost; 
   $('#revLeft').textContent = `Revivir ${REV_MAX - (G.revives | 0)} vez${REV_MAX - (G.revives | 0) > 1 ? 'es' : ''} más en esta canción`; paintCoins(); $('#reviveModal').classList.add('open'); return true;
 }
 function doRevive() { G.revives = (G.revives | 0) + 1; G.hp = .6; $('#reviveModal').classList.remove('open'); resume(); }
 function endRevive() { $('#reviveModal').classList.remove('open'); try { ctx.resume(); } catch (e) {} G.paused = false; G.failed = true; finish(); msg('Te quedaste sin vida'); }
 $('#revCoin').onclick = () => { if (!G || getCoins() < G.revCost) return; setCoins(getCoins() - G.revCost); doRevive(); };
-$('#revAd').onclick = async () => { const b = $('#revAd'); b.disabled = true; const ok = await Ads.rewarded(); b.disabled = false; if (ok && G && G.paused) doRevive(); else if (!ok) msg('Necesitas ver el anuncio completo para revivir.'); };
 $('#revNo').onclick = endRevive;
-$('#coinChip').onclick = async () => {
-  const last = +localStorage.getItem('bwadlast') || 0, wait = 120000 - (BWC.now() - last);
-  const hasAd = Ads.available(); const r = await dlg('Monedas', `Tienes ${getCoins().toLocaleString()} monedas. Las ganas al terminar canciones (más con dificultad y modificadores) y sirven para revivir.`, { btns: hasAd ? [wait > 0 ? `Anuncio disponible en ${Math.ceil(wait / 1000)} s` : 'Ver un anuncio (+10 monedas)', 'Cerrar'] : ['Cerrar'] });
-  if (!hasAd || r.i !== 0 || wait > 0) return; if (await Ads.rewarded()) { setCoins(getCoins() + 10); lsSet('bwadlast', String(BWC.now())); msg('+10 monedas'); }
-};
+$('#coinChip').onclick = async () => { const r = await dlg('Monedas', `Tienes ${getCoins().toLocaleString()} monedas. Las ganas al terminar canciones (más con dificultad y modificadores) y sirven para revivir.`, { btns: ['Apoyar el juego ♥', 'Cerrar'] }); if (r.i === 0) openDonate(); };
 paintCoins();
 
 /* ===== Foto de perfil con recorte (como WhatsApp) ===== */

@@ -21,18 +21,15 @@ jobs:
           java-version: 21
       - name: Instalar Capacitor
         run: |
-          npm install @capacitor/core @capacitor/app @capacitor/android @capacitor/local-notifications
-          npm install -D @capacitor/cli esbuild
+          npm install @capacitor/core@7 @capacitor/app@7 @capacitor/android@7 @capacitor/local-notifications@7
+          npm install -D @capacitor/cli@7 esbuild
       - name: Preparar la carpeta web
         run: node tools/copy-www.js
       - name: Crear el proyecto Android
         run: npx cap add android
-      - name: Ajuste del SDK de Android (el error "BackEvent.EDGE_NONE" pide la versión 36)
-        run: |
-          perl -pi -e 's/(compileSdk(?:Version)?\s*=\s*)\d+/${1}36/' android/variables.gradle
-          echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
-          cat android/variables.gradle
-          npm ls @capacitor/core @capacitor/android @capacitor/app @capacitor/local-notifications @capacitor/cli || true
+      - name: Versiones instaladas (para el registro)
+        continue-on-error: true
+        run: npm ls @capacitor/core @capacitor/android @capacitor/app @capacitor/local-notifications @capacitor/cli
       - name: Ajustes de BeatWave
         run: node tools/patch-android.js
       - name: Icono de la app (el logo de BeatWave)

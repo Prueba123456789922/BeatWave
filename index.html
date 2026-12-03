@@ -149,6 +149,7 @@
 <section id="game" class="screen">
   <video id="bgVideo" muted playsinline loop preload="auto" disablepictureinpicture disableremoteplayback></video>
   <div id="field"></div><canvas id="cv"></canvas>
+  <div id="rpBar"><b>Repetición</b><input id="rpSpeed" type="range" min="0.25" max="2" step="0.05" value="1" aria-label="Velocidad de la repetición"><span id="rpLbl">×1.00</span><button id="rpShare" type="button">Compartir</button></div>
   <div id="pauseWrap" class="pause-top-right">
     <button id="btnPause" class="pauseBtn big" aria-label="Pausa"><svg class="i" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></button>
   </div>
@@ -244,13 +245,13 @@
   </div>
 </div></div>
 
-<div id="exportModal" class="modal"><div class="panel"><h2>Exportar</h2>
-  <p class="exportHint">Elige el formato de exportación:</p>
-  <button id="eVideo" class="exportBtn"><b>Exportar video (WebM)</b><small>Graba ~15 s de una repetición automática de la partida con el audio y el video de fondo. Útil para compartir clips de tu jugada. Mayor peso, requiere tiempo de grabación.</small></button>
-  <button id="eAudio" class="exportBtn"><b>Exportar música (WAV)</b><small>Descarga solo la pista de audio de la canción en formato WAV (sin video). Útil para guardarla en tu biblioteca o reutilizarla. Peso alto (audio sin comprimir).</small></button>
-  <button id="eMapJson" class="exportBtn"><b>Exportar mapa (.json)</b><small>Descarga las notas del mapa actual como archivo .json, para reimportarlo o compartirlo con otros jugadores. Útil para editar o versionar mapas.</small></button>
+<div id="exportModal" class="modal"><div class="panel"><h2>Compartir canción</h2>
+  <button id="eAudio" class="exportBtn"><b>Compartir música</b><small>Envíala a otra app o guárdala en tu teléfono.</small></button>
+  <button id="eVideo" class="exportBtn"><b>Compartir un clip de mi jugada</b><small>Video corto de unos 15 segundos. Tarda un poco en prepararse.</small></button>
   <div class="row"><button id="eCancel">Cancelar</button></div>
 </div></div>
+
+<div id="legalModal" class="modal"><div class="panel legal"><iframe id="legalFrame" title="Documento"></iframe><button id="legalOk" class="play sm" type="button">Cerrar</button></div></div>
 
 <div id="tutModal" class="modal"><div class="panel"><h2 id="tTitle"></h2><p id="tText"></p><button id="tOk" class="play sm">Entendido</button></div></div>
 
@@ -271,7 +272,7 @@
 </div></div>
 
 <div id="optModal" class="modal"><div class="panel"><h2>Opciones de la canción</h2>
-  <button id="oInfo">Información</button><button id="oCover">Cambiar portada</button><button id="oRen">Renombrar</button><button id="oBpm">Corregir BPM</button><button id="oExp">Exportar canción</button><button id="oPl">Añadir a una lista</button><button id="oDel">Eliminar canción</button><button id="oClose">Cerrar</button></div></div>
+  <button id="oRec">Mejores partidas y repeticiones</button><button id="oInfo">Información</button><button id="oPl">Añadir a una lista</button><button id="oExp">Compartir canción</button><button id="oCover">Cambiar portada</button><button id="oRen">Renombrar</button><button id="oBpm">Corregir BPM</button><button id="oDel">Eliminar canción</button><button id="oClose">Cerrar</button></div></div>
 <div id="dlg" class="modal"><div class="panel"><h2 id="dTitle"></h2><p id="dText"></p><input id="dInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><div id="dBtns"></div></div></div>
 <input id="coverIn" type="file" accept="image/*" hidden>
 <div id="toast"></div>
@@ -378,6 +379,8 @@
 
   <button data-cat="play" id="btnTutS">Repetir tutorial</button>
   <button data-cat="data" id="setDonate" type="button" class="donSet">♥ Apoyar BeatWave (donaciones)</button>
+  <button data-cat="data" id="setPriv" type="button">Política de privacidad</button>
+  <button data-cat="data" id="setTerms" type="button">Términos de uso</button>
   <div data-cat="data" class="settingBlock">
     <span class="blockTitle">Copia de seguridad</span>
     <p class="setNote">Guarda tus récords, favoritas, listas, nivel y ajustes en un archivo y cárgalo en otro celular. No incluye las canciones.</p>

@@ -1597,3 +1597,18 @@ html.mo:not(.nomo) .screen:not(#game){visibility:hidden!important}
 #revMore.soon em{font-style:normal;margin-left:.4rem;padding:.1rem .5rem;border-radius:999px;background:rgba(255,255,255,.18);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
 .soon{white-space:nowrap;flex:none}
 .donTop b{min-width:0}
+
+
+/* v52: botón de opciones en la tarjeta, compartir canción y barra de la repetición */
+li .mo svg{width:20px;height:20px}
+#rpBar{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab,0px) + 18px);z-index:30;align-items:center;gap:10px;box-sizing:border-box;width:min(94%,380px);padding:8px 12px;border-radius:999px;background:rgba(10,10,16,.82);border:1px solid rgba(255,255,255,.16);color:#fff;font:700 .82rem var(--f2)}
+#rpBar b{font-size:.78rem;letter-spacing:.04em;color:var(--mut)}
+#rpBar input[type=range]{flex:1;min-width:0}
+#rpBar span{min-width:3.3em;text-align:right}
+#rpBar button{padding:.45rem .9rem;border-radius:999px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0b0b12;border:0}
+.exportBtn small{display:block;margin-top:2px}
+
+
+/* v53: documentos legales dentro del juego */
+.legal{width:min(96vw,560px);height:86vh;max-height:86vh;display:flex;flex-direction:column;gap:10px;padding:10px;box-sizing:border-box}
+.legal iframe{flex:1;min-height:0;border:0;border-radius:14px;background:#0b0b12;width:100%}

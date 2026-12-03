@@ -613,7 +613,7 @@ function stats(s) {
   const r = ns.length / d + .5 * pk + 3 * dbl + 2 * sp + .3 * (S.speed - 1);
   s.stk = k; return s.st = { n: ns.length, r, tier: r < 3.2 ? 0 : r < 5.5 ? 1 : r < 8 ? 2 : r < 10.5 ? 3 : 4 };
 }
-const ICO = { help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>', stop: '<rect width="14" height="14" x="5" y="5" rx="2"/>', info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', chev: '<path d="m6 9 6 6 6-6"/>', close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', prev: '<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/>', next: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>', play: '<polygon points="6 3 20 12 6 21 6 3"/>', pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>', search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', dice: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M16 8h.01"/><path d="M8 8h.01"/><path d="M8 16h.01"/><path d="M16 16h.01"/><path d="M12 12h.01"/>', upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>', gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>', menu: '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>', star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>', plus: '<path d="M5 12h14"/><path d="M12 5v14"/>', dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>', back: '<path d="m15 18-6-6 6-6"/>', note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>', timer: '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>', check: '<path d="M20 6 9 17l-5-5"/>', dot: '<circle cx="12" cy="12" r="1"/>', trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>', selmode: '<path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5"/><path d="m9 11 3 3L22 4"/>', video: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 8 6 4-6 4Z"/>', music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', restore: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>', all: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>', user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>', image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>', download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>' };
+const ICO = { wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>', help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>', stop: '<rect width="14" height="14" x="5" y="5" rx="2"/>', info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', chev: '<path d="m6 9 6 6 6-6"/>', close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', prev: '<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/>', next: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>', play: '<polygon points="6 3 20 12 6 21 6 3"/>', pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>', search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', dice: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M16 8h.01"/><path d="M8 8h.01"/><path d="M8 16h.01"/><path d="M16 16h.01"/><path d="M12 12h.01"/>', upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>', gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>', menu: '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>', star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>', plus: '<path d="M5 12h14"/><path d="M12 5v14"/>', dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>', back: '<path d="m15 18-6-6 6-6"/>', note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>', timer: '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>', check: '<path d="M20 6 9 17l-5-5"/>', dot: '<circle cx="12" cy="12" r="1"/>', trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>', selmode: '<path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5"/><path d="m9 11 3 3L22 4"/>', video: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 8 6 4-6 4Z"/>', music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', restore: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>', all: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>', user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>', image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>', download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>' };
 Object.assign(ICO, { coin: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>', gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>' });
 Object.assign(ICO, { trophy: '<path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>', gear: '<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>', award: '<path d="M9.68 13.69 12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72c1.24-1.41 2-3.25 2-5.28zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z"/>', target: '<path fill-rule="evenodd" d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a7 7 0 110 14 7 7 0 010-14z"/><circle cx="12" cy="12" r="3.6"/>', apps: '<circle cx="5" cy="5" r="2.1"/><circle cx="12" cy="5" r="2.1"/><circle cx="19" cy="5" r="2.1"/><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/><circle cx="5" cy="19" r="2.1"/><circle cx="12" cy="19" r="2.1"/><circle cx="19" cy="19" r="2.1"/>', dots: '<circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/>', vlist: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>', vcompact: '<rect x="3" y="3.5" width="18" height="4.4" rx="1.6"/><rect x="3" y="9.8" width="18" height="4.4" rx="1.6"/><rect x="3" y="16.1" width="18" height="4.4" rx="1.6"/>', vgrid: '<rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/>', vcarousel: '<rect x="7" y="3" width="10" height="18" rx="2.6"/><rect x="2" y="6" width="3.5" height="12" rx="1.6"/><rect x="18.5" y="6" width="3.5" height="12" rx="1.6"/>', menu: '<circle cx="5" cy="5" r="2.1"/><circle cx="12" cy="5" r="2.1"/><circle cx="19" cy="5" r="2.1"/><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/><circle cx="5" cy="19" r="2.1"/><circle cx="12" cy="19" r="2.1"/><circle cx="19" cy="19" r="2.1"/>' });
 const FILLED = new Set(['trophy', 'gear', 'award', 'target', 'apps', 'dots', 'vlist', 'vcompact', 'vgrid', 'vcarousel', 'menu']);
@@ -662,10 +662,10 @@ function renderList() {
   L0.forEach(s => {
     const li = document.createElement('li'), t = stats(s).tier; li.className = (s === sel ? 'on' : '') + (SELM ? ' sm' + (SELS.has(s.id || s.title) ? ' ck' : '') : ''); li._s = s;
     if (s.cover) li.style.backgroundImage = `linear-gradient(90deg,rgba(10,10,16,.95),rgba(10,10,16,.78) 62%,color-mix(in srgb,${TC[t]} 32%,rgba(10,10,16,.7))),url(${s.cover})`;
-    li.innerHTML = `<div class="th">${thumb(s)}</div><div class="tx"><b></b><small></small></div><em style="--c:${TC[t]}">${TIERS[t]}</em>${REC[fkey(s)] ? `<i class="rkb" style="--c:${RC[REC[fkey(s)].rank]}">${rkh(REC[fkey(s)].rank)}</i>` : ''}<button class="mo" aria-label="Registros">${ico('dots')}</button><button class="st">${ico('star', !!FAV[fkey(s)])}</button><i class="ckb">${ico('check')}</i>`;
+    li.innerHTML = `<div class="th">${thumb(s)}</div><div class="tx"><b></b><small></small></div><em style="--c:${TC[t]}">${TIERS[t]}</em>${REC[fkey(s)] ? `<i class="rkb" style="--c:${RC[REC[fkey(s)].rank]}">${rkh(REC[fkey(s)].rank)}</i>` : ''}<button class="mo" aria-label="Opciones">${ico('wrench')}</button><button class="st">${ico('star', !!FAV[fkey(s)])}</button><i class="ckb">${ico('check')}</i>`;
     li.querySelector('b').textContent = s.title; li.querySelector('small').textContent = `${s.artist} · ${fmt(s.buf.duration | 0)}` + (s.map.bpm ? ` · ${Math.round(s.map.bpm)} BPM` : '');
     li.querySelector('.st').onclick = e => { e.stopPropagation(); FAV[fkey(s)] = !FAV[fkey(s)]; lsSet('bwfav', JSON.stringify(FAV)); renderList(); };
-    li.querySelector('.mo').onclick = e => { e.stopPropagation(); showRecords(s); };
+    li.querySelector('.mo').onclick = e => { e.stopPropagation(); openSongOptions(s); };
     li.onclick = () => { if (li._lp) { li._lp = false; return; } if (SELM) return toggleSelS(s); if (sel === s && li.classList.contains('on')) return showLoading(s); chooseSong(s); };
     { let tm = 0, sx = 0, sy = 0; const clr = () => { clearTimeout(tm); tm = 0; };
       li.addEventListener('pointerdown', e => { if (e.target.closest('.st,.mo')) return; sx = e.clientX; sy = e.clientY; clr(); tm = setTimeout(() => { tm = 0; li._lp = true; try { navigator.vibrate && navigator.vibrate(18); } catch (_) {} enterSel(s); }, 480); });
@@ -678,6 +678,8 @@ function renderList() {
   if (on) { ul.scrollTop = on.offsetTop - ul.clientHeight / 2 + on.offsetHeight / 2; ul.scrollLeft = on.offsetLeft - ul.clientWidth / 2 + on.offsetWidth / 2; }
 }
 
+/* ===== Opciones de una canción (botón de la tarjeta) ===== */
+function openSongOptions(s) { chooseSong(s); $('#optModal').classList.add('open'); }
 /* ===== Selección de canción (instantánea y a prueba de fallos) ===== */
 function chooseSong(s) {
   if (!s) return; PICKED = true; sel = s;
@@ -799,6 +801,7 @@ function dlg(title, text, o = {}) {
 }
 let toastT = 0; function msg(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); }
 $('#btnOpts').onclick = () => sel ? $('#optModal').classList.add('open') : msg('Elige una canción primero.');
+$('#oRec').onclick = () => { $('#optModal').classList.remove('open'); if (sel) showRecords(sel); };
 $('#oInfo').onclick = () => { $('#optModal').classList.remove('open'); const st = stats(sel); dlg('Información', `${sel.title}\n${sel.artist}\nDuración ${fmt(sel.buf.duration | 0)} · ${Math.round(sel.map.bpm || 0)} BPM · ${st.n} notas\nDificultad ${TIERS[st.tier]}`); };
 $('#oCover').onclick = () => { $('#optModal').classList.remove('open'); $('#coverIn').click(); };
 $('#coverIn').onchange = e => { const f = e.target.files[0]; if (!f || !sel) return; sel.cover = URL.createObjectURL(f); sel.img = new Image(); sel.img.src = sel.cover; persist(sel, { cover: f }); renderList(); info(); msg('Portada actualizada'); e.target.value = ''; };
@@ -849,22 +852,36 @@ function renderDonate() {
   const n = el('p', 'donNote'); n.textContent = DONATE.note; b.append(n);
 }
 function openDonate() { const cur = (document.querySelector('.screen.active') || {}).id; DON_FROM = cur && cur !== 'donate' && cur !== 'game' ? cur : 'menu'; $('#settings').classList.remove('open'); renderDonate(); go('donate'); }
+function rpBarUpdate() { const bar = $('#rpBar'); if (!bar) return; const on = !!(G && G.rp); bar.style.display = on ? 'flex' : 'none'; if (on) { $('#rpSpeed').value = G.rate; $('#rpLbl').textContent = '×' + G.rate.toFixed(2); } }
+// Cambia la velocidad de la repetición en vivo, sin saltos: se reajusta el reloj para que el tiempo de la canción siga igual.
+function setReplayRate(r) {
+  if (!G || !G.rp || G.paused) return; const t = now(); G.rate = r;
+  try { G.src.playbackRate.value = r; } catch (e) {}
+  G.t0 = aclock() - S.latency / 1000 - (t + (G.song.map.offset || 0) - (G.off || 0)) / r;
+  try { if (vid.getAttribute('src')) vid.playbackRate = r; } catch (e) {}
+  $('#rpLbl').textContent = '×' + r.toFixed(2);
+}
 function openExport(song, notes, bpm) { EXP = { song, notes, bpm }; $('#exportModal').classList.add('open'); }
+$('#rpSpeed').oninput = () => setReplayRate(+$('#rpSpeed').value);
+$('#rpShare').onclick = () => { if (G && LASTRES && LASTRES.g && LASTRES.g.song === G.song) shareResult(); else msg('No hay un resultado para compartir.'); };
 $('#oExp').onclick = async () => { $('#optModal').classList.remove('open'); try { await ensureBuf(sel); } catch (e) { return msg('No pude abrir el audio.'); } openExport(sel, sel.map.notes || buildMap(sel.map, {}, false), sel.map.bpm); };
 $('#eCancel').onclick = () => $('#exportModal').classList.remove('open');
 
-$('#eAudio').onclick = () => {
+// Detecta el tipo real del archivo de audio original para compartirlo tal cual (mp3, m4a, ogg, wav, flac).
+function sniffAudio(ab) {
+  const u = new Uint8Array(ab, 0, Math.min(16, ab.byteLength)), t = String.fromCharCode(...u);
+  if (t.startsWith('ID3') || (u[0] === 0xFF && (u[1] & 0xE0) === 0xE0)) return ['mp3', 'audio/mpeg'];
+  if (t.slice(4, 8) === 'ftyp' && t.slice(8, 12) === 'M4A ') return ['m4a', 'audio/mp4'];
+  if (t.startsWith('OggS')) return ['ogg', 'audio/ogg'];
+  if (t.startsWith('RIFF') && t.slice(8, 12) === 'WAVE') return ['wav', 'audio/wav'];
+  if (t.startsWith('fLaC')) return ['flac', 'audio/flac'];
+  return null;
+}
+$('#eAudio').onclick = async () => {
   $('#exportModal').classList.remove('open');
-  try {
-    const blob = bufToWav(EXP.song.buf);
-    saveBlob(blob, `${EXP.song.artist} - ${EXP.song.title}.wav`, { mime: 'audio/wav' });
-  } catch (e) { msg('No se pudo exportar la música'); }
-};
-$('#eMapJson').onclick = () => {
-  $('#exportModal').classList.remove('open');
-  const title = EXP.song.title || 'Sin título', artist = EXP.song.artist || 'Desconocido';
-  const map = { format: 'beatwave-1', title, artist, bpm: EXP.bpm, beat0: EXP.song.map.beat0, offset: 0, duration: +EXP.song.buf.duration.toFixed(2), exportedAt: new Date().toISOString(), notes: EXP.notes };
-  saveBlob(new Blob([JSON.stringify(map, null, 1)], { type: 'application/json' }), `${artist} - ${title}.json`, { mime: 'application/json' });
+  const song = EXP.song, name = song.artist && song.artist !== 'Importada' ? `${song.artist} - ${song.title}` : song.title;
+  try { const a = song.id ? await DB.audioGet(song.id) : null, ty = a && a.ab ? sniffAudio(a.ab) : null; if (ty) return saveBlob(new Blob([a.ab], { type: ty[1] }), `${name}.${ty[0]}`, { mime: ty[1], share: true, text: `${song.title} · ${song.artist}` }); } catch (e) {}
+  try { saveBlob(bufToWav(song.buf), `${name}.wav`, { mime: 'audio/wav', share: true, text: `${song.title} · ${song.artist}` }); } catch (e) { msg('No se pudo preparar la música.'); }
 };
 $('#eVideo').onclick = async () => {
   $('#exportModal').classList.remove('open');
@@ -898,7 +915,7 @@ $('#eVideo').onclick = async () => {
     rec.onstop = () => {
       try { MUS.disconnect(dest); } catch (e) {}
       const blob = new Blob(chunks, { type: 'video/webm' });
-      saveBlob(blob, `${song.artist} - ${song.title} (clip).webm`, { mime: 'video/webm' });
+      saveBlob(blob, `${song.artist} - ${song.title} (clip).webm`, { mime: 'video/webm', share: true });
     };
   } catch (e) { msg('No se pudo exportar el video'); }
 };
@@ -1210,7 +1227,7 @@ function begin(song) {
   vid.onloadedmetadata = () => { fitV(); const big = Math.max(vid.videoWidth, vid.videoHeight); if (big > 1300 && G && G.song && !G.song._vwarn) { G.song._vwarn = 1; msg(`Este video es muy pesado (${vid.videoWidth}×${vid.videoHeight}). Si va lento, conviértelo a 720p.`); } }; fitV();
   if (showV) { vid.src = song.video; vid.currentTime = 0; setTimeout(() => G && vid.play().catch(() => {}), LEAD * 1000); }
   paintGameBg(song, showV);
-  $('#btnPause').innerHTML = ico('pause');
+  $('#btnPause').innerHTML = ico('pause'); rpBarUpdate();
   go('game');
   try { resize(); } catch (e) { showErr('Gráficos: ' + e.message); stop(); return go('select'); }
   
@@ -1740,6 +1757,9 @@ const rkMove = d => { const l = vis(); if (!l.length) return; const i = Math.max
 $('#rkPrev').onclick = () => rkMove(-1); $('#rkNext').onclick = () => rkMove(1);
 $('#rkBack').onclick = () => go('select');
 $('#donBack').onclick = () => go(DON_FROM || 'menu'); $('#btnDonate').onclick = openDonate; $('#setDonate').onclick = openDonate;
+function openLegal(u) { $('#settings').classList.remove('open'); $('#legalFrame').src = u; $('#legalModal').classList.add('open'); }
+$('#setPriv').onclick = () => openLegal('politica-de-privacidad.html'); $('#setTerms').onclick = () => openLegal('terminos-de-uso.html');
+$('#legalOk').onclick = () => { $('#legalModal').classList.remove('open'); $('#legalFrame').src = 'about:blank'; };
 function openRank(s) { RK.song = s || sel || vis()[0]; if (!RK.song) return msg('Importa o elige una canción primero.'); go('rank'); renderRank(); }
 $('#btnRank').onclick = () => openRank(sel); $('#btnTrophy').onclick = () => openRank(sel);
 $('#resRank').onclick = () => openRank(G && G.song ? G.song : sel);
@@ -2198,7 +2218,7 @@ async function runDiag() {
   line(`WebView/Chrome: ${ch || '?'} · núcleos: ${navigator.hardwareConcurrency || '?'} · RAM: ${navigator.deviceMemory || '?'} GB`);
   line(`Pantalla: ${innerWidth}×${innerHeight} · ratio ${devicePixelRatio} · modo: ${NATIVE ? 'app' : 'web'} · ahorro: ${LOW ? 'sí' : 'no'}`);
   { const ds = []; for (let i = 0; i < 40; i++) ds.push(await new Promise(r => { const a = performance.now(); requestAnimationFrame(t => r(t - a)); })); ds.sort((a, b) => a - b); const med = ds[20]; line(`Frecuencia de pantalla detectada: ~${Math.round(1000 / med)} Hz`); }
-  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v51`);
+  line(`Calidad gráfica: ${['Auto','Alta','Baja','Media'][S.qual|0]} · límite de FPS: ${S.fpsCap ? S.fpsCap : 'sin límite'} · v53`);
   line(`Ajuste de rendimiento: ${['Auto','Ahorro','Completo','Mínimo'][S.perf|0]} · clases: ${document.documentElement.className || '(ninguna)'} · autoLite: ${!!S.autoLite}`);
   const frames = (ms, draw) => new Promise(r => { let c = 0, t0 = 0, last = 0, mx = 0; const f = t => { if (!t0) { t0 = last = t; } c++; mx = Math.max(mx, t - last); last = t; if (draw) draw(c); if (t - t0 < ms) requestAnimationFrame(f); else r({ fps: (c - 1) * 1000 / (t - t0), mx }); }; requestAnimationFrame(f); });
   const fmt = r => `${r.fps.toFixed(0)} FPS (peor fotograma ${r.mx.toFixed(0)} ms)`;
